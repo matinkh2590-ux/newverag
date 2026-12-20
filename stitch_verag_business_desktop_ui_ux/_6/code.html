@@ -1,0 +1,604 @@
+<!DOCTYPE html><html lang="fa" dir="rtl" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>کالا، تنوع، بارکد و موجودی — وراگ بیزینس</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'sidebar': '#0B1326',
+        'sidebar-surface': '#131B2E',
+        'sidebar-hover': '#1E2942',
+        'on-sidebar': '#F1F5FF',
+        'on-sidebar-muted': '#94A3B8',
+        'brand-cyan': '#00A5FE',
+        'success': '#0D7A4B',
+        'on-success': '#FFFFFF',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#064E3B',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#003D9B',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0052CC',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#00639A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E0F2FE',
+        'light-on-secondary-container': '#00385A',
+        'light-tertiary': '#7B2600',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCF',
+        'light-on-tertiary-container': '#5B1A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F5F7FC',
+        'light-on-background': '#131B2E',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#E8ECF7',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FF',
+        'light-surface-container': '#EAEDFF',
+        'light-surface-container-high': '#E2E7FF',
+        'light-surface-container-highest': '#DAE2FD',
+        'light-on-surface': '#131B2E',
+        'light-surface-variant': '#DFE2F3',
+        'light-on-surface-variant': '#434654',
+        'light-outline': '#737685',
+        'light-outline-variant': '#C3C6D6',
+        'light-inverse-surface': '#283044',
+        'light-inverse-on-surface': '#EEF0FF',
+        'light-inverse-primary': '#B2C5FF',
+        'dark-primary': '#B2C5FF',
+        'dark-on-primary': '#002B73',
+        'dark-primary-container': '#0052CC',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#96CCFF',
+        'dark-on-secondary': '#003353',
+        'dark-secondary-container': '#004A76',
+        'dark-on-secondary-container': '#CEE5FF',
+        'dark-tertiary': '#FFB59B',
+        'dark-on-tertiary': '#5B1A00',
+        'dark-tertiary-container': '#812800',
+        'dark-on-tertiary-container': '#FFDBCF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1326',
+        'dark-on-background': '#DAE2FD',
+        'dark-surface': '#0B1326',
+        'dark-surface-dim': '#060E20',
+        'dark-surface-bright': '#31394D',
+        'dark-surface-container-lowest': '#060E20',
+        'dark-surface-container-low': '#131B2E',
+        'dark-surface-container': '#171F33',
+        'dark-surface-container-high': '#222A3D',
+        'dark-surface-container-highest': '#2D3449',
+        'dark-on-surface': '#DAE2FD',
+        'dark-surface-variant': '#434654',
+        'dark-on-surface-variant': '#C3C6D6',
+        'dark-outline': '#8D90A0',
+        'dark-outline-variant': '#434654',
+        'dark-inverse-surface': '#DAE2FD',
+        'dark-inverse-on-surface': '#283044',
+        'dark-inverse-primary': '#0C56D0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Vazirmatn"', 'sans-serif'],
+        'headline': ['"Vazirmatn"', 'sans-serif'],
+        'title': ['"Vazirmatn"', 'sans-serif'],
+        'body': ['"Vazirmatn"', 'sans-serif'],
+        'label': ['"Vazirmatn"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.2px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-sm': ['17px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+
+  <div class="min-h-[1024px] flex w-full" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- ==================== نوار کناری راست (دقیقاً ۸ گروه اصلی) ==================== -->
+    <aside id="app-sidebar" class="w-64 shrink-0 min-h-[1024px] bg-sidebar text-on-sidebar flex flex-col border-l border-sidebar-hover select-none" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="h-14 px-gutter-lg flex items-center justify-between border-b border-sidebar-hover">
+        <div class="flex items-center gap-gutter-sm overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1VEYO-Ovu6plFKFDH8NXJs9kMJpcUoR4kv5vhIJmyP2JaySKlK7ePIYkMfPzkjJnvXQHg8wIP9YFu-Fx-VGZRZ0sGTjOmAL5T8UcK7q1etCWjOx63KVViM-f4VS3umU2St2XmX4eYpNaVgxXp9GZzt7yTxJaU1zw9t_246l2MrMvW6SAacPoGjxh70ThchAaYBqu4Z7zrfeRGS6Wj1dUh3OEPwFkD7B30i6z-ZX2S_A7psXigpsjw" alt="وراگ بیزینس" class="h-7 w-auto object-contain bg-light-surface-bright rounded px-1.5 py-0.5 shrink-0">
+          <span class="font-headline text-title-md text-on-sidebar truncate" data-design-text-token="title-md">وراگ بیزینس</span>
+        </div>
+        <button type="button" aria-label="جمع‌کردن منو" class="p-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover">
+          <span class="material-symbols-outlined text-[18px]">menu_open</span>
+        </button>
+      </div>
+
+      <nav aria-label="ناوبری اصلی" class="flex-1 overflow-y-auto px-gutter-sm py-gutter-md flex flex-col gap-gutter-xs">
+        <div class="nav-group"><a href="../dashboard/Dashboard.html" class="w-full flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-label text-label-lg"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[20px]">dashboard</span><span data-design-text-token="label-lg">داشبورد</span></span><span class="material-symbols-outlined text-[16px]">expand_more</span></a></div>
+        <div class="nav-group"><a href="../new-sale/NewSaleAndBarcode.html" class="w-full flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-label text-label-lg"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[20px]">point_of_sale</span><span data-design-text-token="label-lg">فروش</span></span><span class="material-symbols-outlined text-[16px]">expand_more</span></a></div>
+
+        <!-- ۳. کالا و موجودی (فعال) -->
+        <div class="nav-group">
+          <button type="button" class="w-full flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span data-design-text-token="label-lg">کالا و موجودی</span></span>
+            <span class="material-symbols-outlined text-[16px]">expand_less</span>
+          </button>
+          <div class="mt-gutter-xs pr-7 flex flex-col gap-0.5">
+            <button type="button" data-tab-target="tab-products" class="subnav-btn text-right px-gutter-md py-1.5 rounded bg-sidebar-hover text-brand-cyan font-label text-label-md" data-design-text-token="label-md">فهرست کالاها و خدمات</button>
+            <button type="button" data-tab-target="tab-categories" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">دسته‌بندی‌ها</button>
+            <button type="button" data-tab-target="tab-variants" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">تنوع کالاها (رنگ و سایز)</button>
+            <button type="button" data-tab-target="tab-barcodes" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">مدیریت بارکد</button>
+            <button type="button" data-tab-target="tab-warehouses" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">انبارها</button>
+            <button type="button" data-tab-target="tab-movements" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">گردش و اصلاح موجودی</button>
+          </div>
+        </div>
+
+        <div class="nav-group"><a href="../purchasing/PurchasingAndSuppliers.html" class="w-full flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-label text-label-lg"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[20px]">shopping_bag</span><span data-design-text-token="label-lg">خرید و تأمین</span></span><span class="material-symbols-outlined text-[16px]">expand_more</span></a></div>
+        <div class="nav-group"><a href="../parties/PartiesAndLedger.html" class="w-full flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-label text-label-lg"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[20px]">groups</span><span data-design-text-token="label-lg">اشخاص</span></span><span class="material-symbols-outlined text-[16px]">expand_more</span></a></div>
+        <div class="nav-group"><a href="../finance/FinanceAndAccounting.html" class="w-full flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-label text-label-lg"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[20px]">account_balance</span><span data-design-text-token="label-lg">مالی و حسابداری</span></span><span class="material-symbols-outlined text-[16px]">expand_more</span></a></div>
+        <div class="nav-group"><a href="../reports/ReportsAndAnalytics.html" class="w-full flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-label text-label-lg"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[20px]">bar_chart</span><span data-design-text-token="label-lg">گزارش‌ها</span></span><span class="material-symbols-outlined text-[16px]">expand_more</span></a></div>
+        <div class="nav-group"><a href="../settings-backup/SettingsAndBackup.html" class="w-full flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-label text-label-lg"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[20px]">settings</span><span data-design-text-token="label-lg">تنظیمات</span></span><span class="material-symbols-outlined text-[16px]">expand_more</span></a></div>
+      </nav>
+
+      <div class="p-gutter-md border-t border-sidebar-hover flex items-center justify-between text-on-sidebar-muted">
+        <span class="font-body text-body-sm" data-design-text-token="body-sm">نسخه دسکتاپ ۱.۴</span>
+        <span class="inline-flex items-center gap-1 font-label text-label-sm text-success-container" data-design-text-token="label-sm"><span class="w-2 h-2 rounded-full bg-success-container"></span>محلی امن</span>
+      </div>
+    </aside>
+
+    <!-- ==================== بدنه اصلی ==================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- هدر یکسان -->
+      <header class="sticky top-0 z-30 h-14 px-page-margin bg-light-surface-bright/85 dark:bg-dark-surface-container-low/85 backdrop-blur-md border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">فروشگاه پوشاک سپهر</span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">پوشاک و مد</span>
+        </div>
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <div class="hidden xl:flex items-center gap-gutter-sm px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[15px]">verified</span>
+            <span>اشتراک فعال • ۱۴۲ روز</span>
+          </div>
+          <div class="hidden lg:flex items-center gap-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-body-sm tabular-nums" data-design-text-token="body-sm">
+            <span>یکشنبه ۱۴۰۵/۰۹/۲۹</span>
+            <span class="text-light-outline-variant">|</span>
+            <span>۱۸:۳۰</span>
+          </div>
+          <button id="theme-toggle-btn" type="button" aria-label="تغییر پوسته" class="w-9 h-9 rounded flex items-center justify-center bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span id="theme-icon" class="material-symbols-outlined text-[20px]">dark_mode</span>
+          </button>
+          <div class="flex items-center gap-gutter-sm pr-gutter-sm border-r border-light-outline-variant/40">
+            <div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-label text-label-md">ع</div>
+            <span class="hidden md:inline font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">علیرضا محمدی</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- فضای کاری کالا و موجودی -->
+      <main class="flex-1 p-page-margin flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- عنوان و دکمه‌های اصلی -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <nav aria-label="مسیر" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1" data-design-text-token="body-sm">کالا و موجودی / مدیریت جامع</nav>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">کالاها، تنوع‌ها، بارکد و انبار</h1>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="open-barcode-print-btn" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:border-light-primary">
+              <span class="material-symbols-outlined text-[18px]">print</span>
+              <span data-design-text-token="label-lg">پیش‌نمایش و چاپ بارکد</span>
+            </button>
+            <button id="open-adjust-btn" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:border-light-primary">
+              <span class="material-symbols-outlined text-[18px]">tune</span>
+              <span data-design-text-token="label-lg">اصلاح موجودی</span>
+            </button>
+            <button id="open-add-product-btn" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary-container">
+              <span class="material-symbols-outlined text-[18px]">add</span>
+              <span data-design-text-token="label-lg">افزودن کالا یا خدمت</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- تب‌های داخلی ماژول کالا و موجودی -->
+        <div class="flex flex-wrap items-center gap-gutter-xs border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 pb-gutter-sm">
+          <button type="button" data-tab-target="tab-products" class="tab-pill px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">فهرست کالاها و خدمات</button>
+          <button type="button" data-tab-target="tab-variants" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">تنوع کالاها (رنگ و سایز)</button>
+          <button type="button" data-tab-target="tab-barcodes" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">مدیریت بارکد</button>
+          <button type="button" data-tab-target="tab-categories" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">دسته‌بندی‌ها</button>
+          <button type="button" data-tab-target="tab-warehouses" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">انبارها</button>
+          <button type="button" data-tab-target="tab-movements" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">گردش موجودی</button>
+        </div>
+
+        <!-- ==================== تب ۱: فهرست کالاها و خدمات ==================== -->
+        <section id="tab-products" class="tab-panel flex flex-col gap-gutter-md">
+          <!-- نوار جستجو و فیلتر -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-[260px]">
+              <label class="relative flex items-center flex-1 max-w-md">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute right-3 pointer-events-none">search</span>
+                <input id="product-search" type="search" placeholder="جستجو بر اساس نام کالا، کد SKU یا بارکد..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container pr-10 pl-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline">
+              </label>
+              <select class="rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                <option>همه دسته‌بندی‌ها</option>
+                <option>پوشاک مردانه</option>
+                <option>اکسسوری و چرم</option>
+                <option>خدمات (تعمیرات / دوخت)</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button id="toggle-empty-state" type="button" class="px-gutter-md py-1.5 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">نمایش حالت خالی</button>
+            </div>
+          </div>
+
+          <!-- جدول کالاها -->
+          <div id="products-table-wrap" class="w-full overflow-x-auto rounded-md border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm">
+            <table class="w-full text-right border-collapse">
+              <thead class="bg-light-surface-container-low dark:bg-dark-surface-container-high border-b border-light-outline-variant/50">
+                <tr>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">نام کالا / خدمت</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">دسته‌بندی</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">تنوع‌ها</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">موجودی کل</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">قیمت فروش پایه</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">عملیات</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant/30 dark:divide-dark-outline-variant/30">
+                <tr class="hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container-high/50">
+                  <td class="px-gutter-lg py-gutter-md">
+                    <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">پیراهن کتان مردانه</p>
+                    <p class="font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">VRG-CLT-1042</p>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md" data-design-text-token="body-md">پوشاک مردانه</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums" data-design-text-token="body-md">۶ تنوع (رنگ/سایز)</td>
+                  <td class="px-gutter-lg py-gutter-md font-label text-label-md text-success tabular-nums" data-design-text-token="label-md">۳۸ عدد</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums" data-design-text-token="body-md">۱,۲۵۰,۰۰۰ تومان</td>
+                  <td class="px-gutter-lg py-gutter-md">
+                    <div class="flex items-center gap-gutter-xs">
+                      <button type="button" class="open-detail-btn px-2.5 py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container-high font-label text-label-sm text-light-primary dark:text-dark-primary" data-design-text-token="label-sm">جزئیات</button>
+                      <button type="button" class="open-edit-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm" data-design-text-token="label-sm">ویرایش</button>
+                      <button type="button" class="open-barcode-row-btn p-1.5 rounded text-light-on-surface-variant hover:text-light-primary" aria-label="بارکد کالا"><span class="material-symbols-outlined text-[18px]">qr_code</span></button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container-high/50">
+                  <td class="px-gutter-lg py-gutter-md">
+                    <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">شلوار جین ذغالی</p>
+                    <p class="font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">VRG-CLT-1088</p>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md" data-design-text-token="body-md">پوشاک مردانه</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums" data-design-text-token="body-md">۴ سایز</td>
+                  <td class="px-gutter-lg py-gutter-md font-label text-label-md text-warning tabular-nums" data-design-text-token="label-md">۳ عدد (کمبود)</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums" data-design-text-token="body-md">۱,۶۸۰,۰۰۰ تومان</td>
+                  <td class="px-gutter-lg py-gutter-md">
+                    <div class="flex items-center gap-gutter-xs">
+                      <button type="button" class="open-detail-btn px-2.5 py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container-high font-label text-label-sm text-light-primary dark:text-dark-primary" data-design-text-token="label-sm">جزئیات</button>
+                      <button type="button" class="open-edit-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm" data-design-text-token="label-sm">ویرایش</button>
+                      <button type="button" class="open-barcode-row-btn p-1.5 rounded text-light-on-surface-variant hover:text-light-primary" aria-label="بارکد کالا"><span class="material-symbols-outlined text-[18px]">qr_code</span></button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container-high/50">
+                  <td class="px-gutter-lg py-gutter-md">
+                    <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">خدمات کوتاه‌کردن و دوخت</p>
+                    <p class="font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">VRG-SRV-0012</p>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md" data-design-text-token="body-md">خدمات</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md" data-design-text-token="body-md">خدمت (بدون موجودی)</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums" data-design-text-token="body-md">۱۸۰,۰۰۰ تومان</td>
+                  <td class="px-gutter-lg py-gutter-md">
+                    <div class="flex items-center gap-gutter-xs">
+                      <button type="button" class="open-detail-btn px-2.5 py-1 rounded bg-light-surface-container-low dark:bg-dark-surface-container-high font-label text-label-sm text-light-primary dark:text-dark-primary" data-design-text-token="label-sm">جزئیات</button>
+                      <button type="button" class="open-edit-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm" data-design-text-token="label-sm">ویرایش</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- حالت خالی (Empty State) -->
+          <div id="products-empty-state" hidden class="rounded-md border border-dashed border-light-outline-variant p-section text-center flex flex-col items-center gap-gutter-md bg-light-surface-container-lowest dark:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[40px] text-light-on-surface-variant">inventory_2</span>
+            <p class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">کالایی مطابق جستجو یافت نشد</p>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">عبارت جستجو را تغییر دهید یا اولین کالای جدید خود را ثبت کنید.</p>
+          </div>
+        </section>
+
+        <!-- ==================== تب ۲: تنوع کالاها (رنگ و سایز پوشاک) ==================== -->
+        <section id="tab-variants" hidden class="tab-panel flex flex-col gap-gutter-md">
+          <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm">
+            <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-gutter-md" data-design-text-token="headline-sm">تنوع‌های قابل فروش — پیراهن کتان مردانه</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead class="bg-light-surface-container-low dark:bg-dark-surface-container-high border-b border-light-outline-variant/40">
+                  <tr>
+                    <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">رنگ</th>
+                    <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">سایز</th>
+                    <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">بارکد اختصاصی</th>
+                    <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">موجودی مستقل</th>
+                    <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">قیمت فروش</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant/30">
+                  <tr>
+                    <td class="px-gutter-md py-gutter-sm font-body text-body-md" data-design-text-token="body-md">سرمه‌ای</td>
+                    <td class="px-gutter-md py-gutter-sm font-body text-body-md" data-design-text-token="body-md">L</td>
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">626010420019</td>
+                    <td class="px-gutter-md py-gutter-sm font-label text-label-md text-success tabular-nums" data-design-text-token="label-md">۱۴ عدد</td>
+                    <td class="px-gutter-md py-gutter-sm font-body text-body-md tabular-nums" data-design-text-token="body-md">۱,۲۵۰,۰۰۰ تومان</td>
+                  </tr>
+                  <tr>
+                    <td class="px-gutter-md py-gutter-sm font-body text-body-md" data-design-text-token="body-md">سفید</td>
+                    <td class="px-gutter-md py-gutter-sm font-body text-body-md" data-design-text-token="body-md">M</td>
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">626010420026</td>
+                    <td class="px-gutter-md py-gutter-sm font-label text-label-md text-success tabular-nums" data-design-text-token="label-md">۹ عدد</td>
+                    <td class="px-gutter-md py-gutter-sm font-body text-body-md tabular-nums" data-design-text-token="body-md">۱,۲۵۰,۰۰۰ تومان</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== تب ۳: مدیریت بارکد ==================== -->
+        <section id="tab-barcodes" hidden class="tab-panel flex flex-col gap-gutter-md">
+          <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">مدیریت شناسه‌های بارکد</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">تغییر نام یا قیمت کالا باعث تغییر بارکد نمی‌شود و بارکدهای غیرفعال به کالای جدید تخصیص داده نمی‌شوند.</p>
+              </div>
+              <button type="button" class="open-barcode-row-btn px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">چاپ گروهی برچسب</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== تب ۴: دسته‌بندی‌ها ==================== -->
+        <section id="tab-categories" hidden class="tab-panel grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <article class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm">
+            <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">پوشاک مردانه</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-1 tabular-nums" data-design-text-token="body-sm">۲۴ کالا • ۶۸ تنوع فعال</p>
+          </article>
+          <article class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm">
+            <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">اکسسوری و چرم</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-1 tabular-nums" data-design-text-token="body-sm">۱۲ کالا • ۱۸ تنوع فعال</p>
+          </article>
+          <article class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm">
+            <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">خدمات</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-1 tabular-nums" data-design-text-token="body-sm">۴ خدمت فعال</p>
+          </article>
+        </section>
+
+        <!-- ==================== تب ۵: انبارها ==================== -->
+        <section id="tab-warehouses" hidden class="tab-panel grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          <article class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">انبار مرکزی فروشگاه</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">انبار پیش‌فرض</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">ارزش موجودی: ۳۱۲,۴۰۰,۰۰۰ تومان • ۳۲۰ قلم</p>
+          </article>
+          <article class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">انبار شعبه دوم</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">ارزش موجودی: ۹۴,۸۰۰,۰۰۰ تومان • ۱۱۵ قلم</p>
+          </article>
+        </section>
+
+        <!-- ==================== تب ۶: گردش موجودی ==================== -->
+        <section id="tab-movements" hidden class="tab-panel">
+          <div class="w-full overflow-x-auto rounded-md border border-light-outline-variant/50 bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm">
+            <table class="w-full text-right border-collapse">
+              <thead class="bg-light-surface-container-low dark:bg-dark-surface-container-high border-b border-light-outline-variant/50">
+                <tr>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">تاریخ</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">کالا و تنوع</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">نوع گردش</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">تغییر</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">سند مرجع</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant/30">
+                <tr>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums" data-design-text-token="body-md">۱۴۰۵/۰۹/۲۹ — ۱۸:۱۲</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md" data-design-text-token="body-md">پیراهن کتان سرمه‌ای (L)</td>
+                  <td class="px-gutter-lg py-gutter-md"><span class="px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm" data-design-text-token="label-sm">خروج (فروش)</span></td>
+                  <td class="px-gutter-lg py-gutter-md font-label text-label-md text-light-error tabular-nums" data-design-text-token="label-md">۲- عدد</td>
+                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-md" data-design-text-token="mono-md">INV-1405-0842</td>
+                </tr>
+                <tr>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums" data-design-text-token="body-md">۱۴۰۵/۰۹/۲۹ — ۱۵:۴۰</td>
+                  <td class="px-gutter-lg py-gutter-md font-body text-body-md" data-design-text-token="body-md">پیراهن کتان سرمه‌ای (L)</td>
+                  <td class="px-gutter-lg py-gutter-md"><span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">ورود (خرید)</span></td>
+                  <td class="px-gutter-lg py-gutter-md font-label text-label-md text-success tabular-nums" data-design-text-token="label-md">۱۰+ عدد</td>
+                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-md" data-design-text-token="mono-md">PUR-1405-0219</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- مودال افزودن/ویرایش کالا -->
+  <div id="product-modal" hidden class="fixed inset-0 z-50 bg-sidebar/60 backdrop-blur-sm flex items-center justify-center p-gutter-lg">
+    <div class="max-w-xl w-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 shadow-xl p-gutter-xl flex flex-col gap-gutter-lg">
+      <header class="flex items-center justify-between border-b border-light-outline-variant/40 pb-gutter-sm">
+        <h2 id="product-modal-title" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">افزودن کالای جدید</h2>
+        <button id="close-product-modal" type="button" aria-label="بستن" class="p-1.5 rounded text-light-on-surface-variant"><span class="material-symbols-outlined">close</span></button>
+      </header>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs sm:col-span-2">
+          <span class="font-label text-label-md" data-design-text-token="label-md">نام کالا</span>
+          <input type="text" placeholder="مثال: پیراهن کتان مردانه" class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md" data-design-text-token="label-md">دسته‌بندی</span>
+          <select class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md"><option>پوشاک مردانه</option><option>اکسسوری</option></select>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md" data-design-text-token="label-md">قیمت فروش پایه (تومان)</span>
+          <input type="number" value="1250000" class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md tabular-nums">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md" data-design-text-token="label-md">رنگ‌ها (پوشاک)</span>
+          <input type="text" value="سرمه‌ای، سفید" class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md" data-design-text-token="label-md">سایزها (پوشاک)</span>
+          <input type="text" value="M, L, XL" class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md">
+        </label>
+      </div>
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">
+        <button id="cancel-product-modal" type="button" class="px-gutter-lg py-gutter-sm rounded border border-light-outline-variant font-label text-label-lg" data-design-text-token="label-lg">انصراف</button>
+        <button id="save-product-modal" type="button" class="px-gutter-xl py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg" data-design-text-token="label-lg">ذخیره کالا و تنوع‌ها</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- مودال پیش‌نمایش و چاپ بارکد -->
+  <div id="barcode-modal" hidden class="fixed inset-0 z-50 bg-sidebar/60 backdrop-blur-sm flex items-center justify-center p-gutter-lg">
+    <div class="max-w-md w-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 shadow-xl p-gutter-xl flex flex-col gap-gutter-lg text-center items-center">
+      <div class="w-full flex items-center justify-between">
+        <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">پیش‌نمایش و چاپ برچسب بارکد</h2>
+        <button id="close-barcode-modal" type="button" aria-label="بستن" class="p-1.5 rounded text-light-on-surface-variant"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="w-full p-gutter-lg rounded border border-light-outline-variant/60 bg-light-surface-bright flex flex-col items-center gap-gutter-xs">
+        <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">پیراهن کتان — سرمه‌ای (L)</span>
+        <span class="material-symbols-outlined text-[64px] text-light-on-surface">barcode</span>
+        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">626010420019</span>
+        <span class="font-label text-label-md text-light-primary tabular-nums" data-design-text-token="label-md">۱,۲۵۰,۰۰۰ تومان</span>
+      </div>
+      <div class="w-full flex items-center gap-gutter-sm">
+        <button type="button" class="flex-1 py-gutter-sm rounded border border-light-outline-variant font-label text-label-md" data-design-text-token="label-md">خروجی فایل</button>
+        <button id="print-barcode-btn" type="button" class="flex-1 py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">چاپ برچسب</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const htmlEl = document.documentElement;
+      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        const isDark = htmlEl.classList.toggle('dark');
+        htmlEl.classList.toggle('light', !isDark);
+        document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+      });
+
+      const showTab = (id) => {
+        document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== id; });
+        document.querySelectorAll('.tab-pill').forEach(btn => {
+          const active = btn.dataset.tabTarget === id;
+          btn.classList.toggle('bg-light-primary', active);
+          btn.classList.toggle('text-light-on-primary', active);
+          btn.classList.toggle('text-light-on-surface-variant', !active);
+        });
+      };
+      document.querySelectorAll('[data-tab-target]').forEach(btn => {
+        btn.addEventListener('click', () => showTab(btn.dataset.tabTarget));
+      });
+
+      const pModal = document.getElementById('product-modal');
+      document.getElementById('open-add-product-btn').addEventListener('click', () => {
+        document.getElementById('product-modal-title').textContent = 'افزودن کالای جدید';
+        pModal.hidden = false;
+      });
+      document.querySelectorAll('.open-edit-btn').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('product-modal-title').textContent = 'ویرایش کالا و تنوع‌ها';
+        pModal.hidden = false;
+      }));
+      document.getElementById('close-product-modal').addEventListener('click', () => { pModal.hidden = true; });
+      document.getElementById('cancel-product-modal').addEventListener('click', () => { pModal.hidden = true; });
+      document.getElementById('save-product-modal').addEventListener('click', () => { pModal.hidden = true; });
+
+      const bModal = document.getElementById('barcode-modal');
+      document.getElementById('open-barcode-print-btn').addEventListener('click', () => { bModal.hidden = false; });
+      document.querySelectorAll('.open-barcode-row-btn').forEach(b => b.addEventListener('click', () => { bModal.hidden = false; }));
+      document.getElementById('close-barcode-modal').addEventListener('click', () => { bModal.hidden = true; });
+      document.getElementById('print-barcode-btn').addEventListener('click', () => { bModal.hidden = true; });
+
+      document.getElementById('toggle-empty-state').addEventListener('click', () => {
+        const tbl = document.getElementById('products-table-wrap');
+        const emp = document.getElementById('products-empty-state');
+        const showEmpty = emp.hidden;
+        emp.hidden = !showEmpty;
+        tbl.hidden = showEmpty;
+      });
+    })();
+  </script>
+
+
+</body></html>
