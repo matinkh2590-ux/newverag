@@ -8,6 +8,7 @@ from typing import Any
 from app.application.services.documents_service import DocumentError, post_purchase, post_sale
 from app.application.services.catalog_service import CatalogError, create_product_bundle, create_variant, update_product, update_variant, assign_barcode, retire_barcode
 from app.application.services.party_service import PartyError, create_party, update_party
+from app.application.services.inventory_service import InventoryError, post_inventory_adjustment
 from app.application.services.returns_service import ReturnError, post_purchase_return, post_sales_return
 from app.application.services.finance_service import FinanceError, create_financial_account, record_expense, record_settlement
 from app.infrastructure.database.connection import connect
@@ -645,6 +646,55 @@ class DesktopApi:
                     (currency_code.upper(),),
                 ).fetchall()
                 return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+
+    def post_inventory_adjustment(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(InventoryError("adjustment payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                adjustment_id = post_inventory_adjustment(
+                    connection, variant_id=payload.get("variant_id"),
+                    quantity_delta_micros=payload.get("quantity_delta_micros"),
+                    reason=payload.get("reason"),
+                    occurred_on=payload.get("occurred_on"),
+                    unit_cost_minor=payload.get("unit_cost_minor"),
+                )
+                return {"ok": True, "adjustment_id": adjustment_id}
+        except (InventoryError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def get_stock_movements(self, limit: int = 200) -> dict[str, Any]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            return self._error(InventoryError("limit must be between 1 and 1000"))
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT sm.id,sm.variant_id,p.name AS product_name,v.title AS variant_title,
+                              sm.quantity_delta_micros,sm.movement_type,sm.source_type,sm.source_id,
+                              sm.unit_cost_snapshot_minor,sm.occurred_at,
+                              ia.reason AS adjustment_reason
+                       FROM stock_movements sm JOIN product_variants v ON v.id=sm.variant_id
+                       JOIN products p ON p.id=v.product_id
+                       LEFT JOIN inventory_adjustments ia ON ia.source_id=sm.source_id
+                       ORDER BY sm.id DESC LIMIT ?""", (limit,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def get_inventory_summary(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                row = connection.execute(
+                    """SELECT COUNT(*) AS variant_count,
+                              COALESCE(SUM(quantity_micros),0) AS quantity_micros,
+                              COALESCE(SUM(inventory_value_minor),0) AS inventory_value_minor
+                       FROM variant_inventory_valuation"""
+                ).fetchone()
+                return {"ok": True, "summary": dict(row)}
         except sqlite3.Error as exc:
             return self._error(exc)
 
