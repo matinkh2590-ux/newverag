@@ -108,3 +108,83 @@ def record_expense(
         return expense_id
     except sqlite3.IntegrityError as exc:
         raise FinanceError(str(exc)) from exc
+
+
+
+def record_settlement(
+    connection: sqlite3.Connection, *, transaction_type: str, party_id: int,
+    account_id: int, amount_minor: int, currency_code: str,
+    occurred_on: str, description: str,
+) -> int:
+    if transaction_type not in {"collection", "payment"}:
+        raise FinanceError("transaction_type must be collection or payment")
+    party_id = _positive_int(party_id, "party_id")
+    amount_minor = _positive_int(amount_minor, "amount_minor")
+    if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
+        raise FinanceError("currency_code must be a 3-letter code")
+    if not isinstance(occurred_on, str):
+        raise FinanceError("occurred_on must use YYYY-MM-DD format")
+    try:
+        date.fromisoformat(occurred_on)
+    except ValueError as exc:
+        raise FinanceError("occurred_on must use YYYY-MM-DD format") from exc
+    if not isinstance(description, str) or not description.strip():
+        raise FinanceError("description is required")
+
+    account_id = resolve_account(connection, account_id, currency_code)
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        party = connection.execute(
+            "SELECT party_type FROM parties WHERE id=? AND is_active=1", (party_id,)
+        ).fetchone()
+        if party is None:
+            raise FinanceError("active party not found")
+        if transaction_type == "collection" and party["party_type"] not in {"customer", "both"}:
+            raise FinanceError("collection requires a customer or both-type party")
+        if transaction_type == "payment" and party["party_type"] not in {"supplier", "both"}:
+            raise FinanceError("payment requires a supplier or both-type party")
+
+        if transaction_type == "collection":
+            balance = connection.execute(
+                """SELECT COALESCE(SUM(CASE WHEN transaction_type='receivable' THEN amount_minor
+                                            WHEN transaction_type IN ('collection','refund') THEN -amount_minor
+                                            ELSE 0 END),0)
+                   FROM financial_transactions WHERE party_id=? AND currency_code=?""",
+                (party_id, currency_code.upper()),
+            ).fetchone()[0]
+        else:
+            balance = connection.execute(
+                """SELECT COALESCE(SUM(CASE WHEN transaction_type='payable' THEN amount_minor
+                                            WHEN transaction_type IN ('payment','adjustment') THEN -amount_minor
+                                            ELSE 0 END),0)
+                   FROM financial_transactions WHERE party_id=? AND currency_code=?""",
+                (party_id, currency_code.upper()),
+            ).fetchone()[0]
+        if amount_minor > int(balance):
+            raise FinanceError("settlement amount exceeds the open party balance")
+
+        now = datetime.now(timezone.utc).isoformat()
+        source_id = uuid.uuid4().hex
+        cursor = connection.execute(
+            """INSERT INTO financial_transactions(party_id,account_id,transaction_type,amount_minor,
+               currency_code,source_type,source_id,description,occurred_at,created_at)
+               VALUES(?,?,?,?,?,'manual_settlement',?,?,?,?)""",
+            (party_id, account_id, transaction_type, amount_minor, currency_code.upper(),
+             source_id, description.strip(), occurred_on, now),
+        )
+        settlement_id = int(cursor.lastrowid)
+        connection.execute(
+            """INSERT INTO audit_log(event_type,entity_type,entity_id,event_payload,created_at)
+               VALUES('settlement_recorded','financial_transaction',?,?,?)""",
+            (str(settlement_id), json.dumps({
+                "transaction_type": transaction_type, "party_id": party_id,
+                "account_id": account_id, "amount_minor": amount_minor,
+            }, ensure_ascii=False), now),
+        )
+        connection.commit()
+        return settlement_id
+    except (sqlite3.Error, FinanceError) as exc:
+        connection.rollback()
+        if isinstance(exc, FinanceError):
+            raise
+        raise FinanceError(str(exc)) from exc
