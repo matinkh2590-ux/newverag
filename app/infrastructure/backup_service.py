@@ -63,10 +63,16 @@ def restore_backup(database_path: str | Path, backup_path: str | Path) -> None:
     temp_path.unlink(missing_ok=True)
     source = sqlite3.connect(source_path.resolve().as_uri() + "?mode=ro", uri=True)
     target = connect(temp_path)
+    success = False
     try:
         integrity = source.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
             raise BackupError("فایل پشتیبان خراب یا ناقص است.")
+        tables = {row[0] for row in source.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()}
+        if not {"schema_migrations", "products", "parties", "sales_documents"} <= tables:
+            raise BackupError("این فایل، پشتیبان معتبر وراگ نیست.")
         source.backup(target)
         apply_migrations(target)
         integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
@@ -77,14 +83,20 @@ def restore_backup(database_path: str | Path, backup_path: str | Path) -> None:
             raise BackupError("فایل پشتیبان دارای ارجاع‌های ناسازگار است.")
         target.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         target.commit()
-    except (sqlite3.Error, OSError) as exc:
+        success = True
+    except BackupError:
+        raise
+    except (sqlite3.Error, OSError, RuntimeError) as exc:
         raise BackupError(str(exc)) from exc
     finally:
         target.close()
         source.close()
+        if not success:
+            for suffix in ("", "-wal", "-shm"):
+                Path(str(temp_path) + suffix).unlink(missing_ok=True)
+
     for suffix in ("-wal", "-shm"):
         Path(str(temp_path) + suffix).unlink(missing_ok=True)
-
     current = sqlite3.connect(current_path)
     try:
         current.execute("PRAGMA wal_checkpoint(TRUNCATE)")
