@@ -88,3 +88,71 @@ def test_shared_expense_without_positive_allocation_basis_is_rejected(db):
             lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 0}],
             shared_expenses=[{"title": "Freight", "amount_minor": 50}])
     assert connection.execute("SELECT COUNT(*) FROM purchase_documents").fetchone()[0] == 0
+
+
+
+def test_purchase_payment_reduces_supplier_balance_without_expensing_inventory_twice(db):
+    connection, supplier, _, variant = db
+    purchase_id = post_purchase(
+        connection, document_number="P-PAY-1", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 1000}],
+        paid_minor=400,
+    )
+    rows = connection.execute(
+        "SELECT transaction_type, amount_minor FROM financial_transactions WHERE source_id=? ORDER BY id",
+        (str(purchase_id),),
+    ).fetchall()
+    assert [(r["transaction_type"], r["amount_minor"]) for r in rows] == [
+        ("payable", 1000), ("payment", 400)
+    ]
+    stock_value = connection.execute(
+        "SELECT inventory_value_minor FROM variant_inventory_valuation WHERE variant_id=?",
+        (variant,),
+    ).fetchone()[0]
+    assert stock_value == 1000
+
+
+def test_sale_posts_revenue_receivable_and_partial_collection(db):
+    connection, supplier, customer, variant = db
+    post_purchase(connection, document_number="P-SALE-1", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 2_000_000, "unit_cost_minor": 500}])
+    sale_id = post_sale(connection, document_number="S-PAY-1",
+        document_date="2026-12-20", currency_code="IRR", customer_id=customer,
+        paid_minor=300,
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 900}])
+    rows = connection.execute(
+        "SELECT transaction_type, amount_minor FROM financial_transactions WHERE source_id=? ORDER BY id",
+        (str(sale_id),),
+    ).fetchall()
+    assert [(r["transaction_type"], r["amount_minor"]) for r in rows] == [
+        ("income", 900), ("receivable", 600), ("collection", 300)
+    ]
+
+
+def test_walk_in_sale_defaults_to_fully_paid_cash_sale(db):
+    connection, supplier, _, variant = db
+    post_purchase(connection, document_number="P-CASH-1", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 200}])
+    sale_id = post_sale(connection, document_number="S-CASH-1",
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 350}])
+    rows = connection.execute(
+        "SELECT transaction_type, amount_minor FROM financial_transactions WHERE source_id=? ORDER BY id",
+        (str(sale_id),),
+    ).fetchall()
+    assert [(r["transaction_type"], r["amount_minor"]) for r in rows] == [
+        ("income", 350), ("collection", 350)
+    ]
+
+
+def test_payment_cannot_exceed_document_total(db):
+    connection, supplier, _, variant = db
+    with pytest.raises(DocumentError, match="cannot exceed"):
+        post_purchase(connection, document_number="P-OVERPAY", supplier_id=supplier,
+            document_date="2026-12-20", currency_code="IRR",
+            lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 100}],
+            paid_minor=101)
+    assert connection.execute("SELECT COUNT(*) FROM purchase_documents").fetchone()[0] == 0
