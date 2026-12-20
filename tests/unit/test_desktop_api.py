@@ -65,3 +65,31 @@ def test_desktop_api_returns_safe_validation_error(tmp_path):
     })
     assert result["ok"] is False
     assert "variant not found" in result["error"]
+
+
+
+def test_desktop_api_resolves_active_barcode_and_lists_customer_parties(tmp_path):
+    path = tmp_path / "lookup.sqlite3"
+    supplier, variant = _seed(path)
+    connection = connect(path)
+    now = "2026-12-20T00:00:00+00:00"
+    customer = connection.execute(
+        "INSERT INTO parties(party_type,display_name,created_at,updated_at) VALUES('customer','Buyer',?,?)",
+        (now, now),
+    ).lastrowid
+    connection.execute(
+        "INSERT INTO barcode_registry(variant_id,barcode,symbology,created_at) VALUES(?,?,?,?)",
+        (variant, "6260000000001", "EAN13", now),
+    )
+    connection.commit()
+    connection.close()
+
+    api = DesktopApi(path)
+    lookup = api.get_variant_by_barcode("6260000000001")
+    assert lookup["ok"] is True
+    assert lookup["item"]["variant_id"] == variant
+    assert lookup["item"]["barcode"] == "6260000000001"
+    customers = api.get_customers()
+    assert customers["ok"] is True
+    assert [item["id"] for item in customers["items"]] == [customer]
+    assert api.get_variant_by_barcode("retired-or-unknown")["ok"] is False
