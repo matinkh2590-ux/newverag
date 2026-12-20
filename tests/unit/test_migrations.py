@@ -13,7 +13,8 @@ def test_all_migrations_apply_once_and_create_core_schema(tmp_path):
         assert {"schema_migrations", "app_metadata", "audit_log", "products",
                 "product_variants", "barcode_registry", "parties", "purchase_documents",
                 "purchase_lines", "sales_documents", "sales_lines", "stock_movements",
-                "financial_transactions", "app_settings", "purchase_shared_expenses",\n                "variant_inventory_valuation"} <= tables
+                "financial_transactions", "app_settings", "purchase_shared_expenses",
+                "variant_inventory_valuation"} <= tables
     finally:
         connection.close()
 
