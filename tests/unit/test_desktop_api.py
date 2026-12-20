@@ -146,3 +146,25 @@ def test_desktop_api_posts_returns_and_reports_remaining_quantities(tmp_path):
     assert api.get_sales_return_history()["items"][0]["id"] == sales_return["return_id"]
     balances = api.get_party_balances()
     assert balances["ok"] is True
+
+
+
+def test_first_run_business_profile_and_app_settings(tmp_path):
+    api = DesktopApi(tmp_path / "setup.sqlite3")
+    assert api.is_setup_complete() is False
+    saved = api.save_business_profile({
+        "business_name": "فروشگاه آزمایشی",
+        "currency_code": "IRR",
+    })
+    assert saved["ok"] is True
+    assert api.is_setup_complete() is True
+    profile = api.get_business_profile()
+    assert profile["profile"]["business_name"] == "فروشگاه آزمایشی"
+    assert api.save_app_setting("display_unit", "toman")["ok"] is True
+    assert api.save_app_setting("business_occupation", "پوشاک")["ok"] is True
+    settings = api.get_app_settings()
+    assert settings["settings"]["display_unit"] == "toman"
+    assert settings["settings"]["business_occupation"] == "پوشاک"
+    info = api.get_database_info()
+    assert info["ok"] is True
+    assert info["integrity"] == "ok"
