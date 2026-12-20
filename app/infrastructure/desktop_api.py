@@ -258,6 +258,39 @@ class DesktopApi:
         except (DocumentError, sqlite3.Error) as exc:
             return self._error(exc)
 
+
+    def get_purchase_return_history(self, limit: int = 100) -> dict[str, Any]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            return self._error(DocumentError("limit must be between 1 and 500"))
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT r.id,r.document_number,r.document_date,r.total_credit_minor,
+                              p.document_number AS purchase_number,party.display_name AS supplier_name
+                       FROM purchase_returns r JOIN purchase_documents p ON p.id=r.purchase_id
+                       JOIN parties party ON party.id=r.supplier_id
+                       ORDER BY r.id DESC LIMIT ?""", (limit,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def get_sales_return_history(self, limit: int = 100) -> dict[str, Any]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            return self._error(DocumentError("limit must be between 1 and 500"))
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT r.id,r.document_number,r.document_date,r.refund_total_minor,
+                              s.document_number AS sale_number,p.display_name AS customer_name
+                       FROM sales_returns r JOIN sales_documents s ON s.id=r.sale_id
+                       LEFT JOIN parties p ON p.id=r.customer_id
+                       ORDER BY r.id DESC LIMIT ?""", (limit,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
     def get_party_balances(self) -> dict[str, Any]:
         try:
             with closing(self._open()) as connection:
