@@ -106,3 +106,23 @@ def test_purchase_payment_is_posted_to_selected_account(db):
         (str(purchase_id),),
     ).fetchone()
     assert (row["account_id"], row["transaction_type"], row["amount_minor"]) == (account_id, "payment", 300)
+
+
+
+def test_walk_in_sale_collection_is_linked_to_selected_bank_account(db):
+    path, connection, supplier, variant = db
+    account_id = connection.execute(
+        "SELECT id FROM financial_accounts WHERE account_type='cash' AND is_active=1"
+    ).fetchone()[0]
+    post_purchase(connection, document_number="FIN-ACCOUNT-P-2", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 400}])
+    sale_id = post_sale(connection, document_number="FIN-ACCOUNT-S-1",
+        document_date="2026-12-20", currency_code="IRR",
+        paid_minor=600, account_id=account_id,
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 600}])
+    row = connection.execute(
+        "SELECT account_id,transaction_type,amount_minor FROM financial_transactions WHERE source_type='sale_collection' AND source_id=?",
+        (str(sale_id),),
+    ).fetchone()
+    assert (row["account_id"], row["transaction_type"], row["amount_minor"]) == (account_id, "collection", 600)
