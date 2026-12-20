@@ -446,7 +446,9 @@ class DesktopApi:
         except sqlite3.Error as exc:
             return self._error(exc)
 
-    def get_party_balances(self) -> dict[str, Any]:
+    def get_party_balances(self, currency_code: str = "IRR") -> dict[str, Any]:
+        if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
+            return self._error(DocumentError("currency_code must be a 3-letter code"))
         try:
             with closing(self._open()) as connection:
                 rows = connection.execute(
@@ -459,8 +461,9 @@ class DesktopApi:
                                          WHEN f.transaction_type='collection' THEN -f.amount_minor
                                          WHEN f.transaction_type='refund' AND f.source_type='sales_return' THEN -f.amount_minor
                                          ELSE 0 END),0) AS customer_balance_minor
-                       FROM parties p LEFT JOIN financial_transactions f ON f.party_id=p.id
-                       WHERE p.is_active=1 GROUP BY p.id ORDER BY p.display_name,p.id"""
+                       FROM parties p LEFT JOIN financial_transactions f ON f.party_id=p.id AND f.currency_code=?
+                       WHERE p.is_active=1 GROUP BY p.id ORDER BY p.display_name,p.id""",
+                    (currency_code.upper(),),
                 ).fetchall()
                 return {"ok": True, "items": [dict(row) for row in rows]}
         except sqlite3.Error as exc:
