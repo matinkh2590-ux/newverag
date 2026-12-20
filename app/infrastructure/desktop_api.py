@@ -746,6 +746,145 @@ class DesktopApi:
         except sqlite3.Error as exc:
             return self._error(exc)
 
+
+    def get_reports(self, start_date: str, end_date: str, currency_code: str = "IRR") -> dict[str, Any]:
+        try:
+            from datetime import date
+            if not isinstance(start_date, str) or not isinstance(end_date, str):
+                raise DocumentError("report dates must use YYYY-MM-DD format")
+            date.fromisoformat(start_date)
+            date.fromisoformat(end_date)
+            if start_date > end_date:
+                raise DocumentError("start_date cannot be after end_date")
+            if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
+                raise DocumentError("currency_code must be a 3-letter code")
+            with closing(self._open()) as connection:
+                currency = currency_code.upper()
+                sales = connection.execute(
+                    """SELECT COUNT(*) AS document_count,
+                              COALESCE(SUM(total_minor),0) AS gross_sales_minor,
+                              COALESCE(SUM(discount_minor),0) AS discounts_minor
+                       FROM sales_documents WHERE status='posted' AND currency_code=?
+                       AND document_date BETWEEN ? AND ?""", (currency, start_date, end_date)
+                ).fetchone()
+                sales_returns = connection.execute(
+                    """SELECT COUNT(*) AS document_count,COALESCE(SUM(refund_total_minor),0) AS refund_minor
+                       FROM sales_returns r JOIN sales_documents s ON s.id=r.sale_id
+                       WHERE s.currency_code=? AND r.document_date BETWEEN ? AND ?""",
+                    (currency, start_date, end_date),
+                ).fetchone()
+                sales_cogs = connection.execute(
+                    """SELECT COALESCE(SUM(sl.line_cost_total_minor),0) AS amount,
+                              COALESCE(SUM(sl.quantity_micros),0) AS quantity
+                       FROM sales_lines sl JOIN sales_documents s ON s.id=sl.sale_id
+                       WHERE s.currency_code=? AND s.document_date BETWEEN ? AND ?""",
+                    (currency, start_date, end_date),
+                ).fetchone()
+                cogs_returned = connection.execute(
+                    """SELECT COALESCE(SUM(cogs_reversed_minor),0) AS amount,
+                              COALESCE(SUM(quantity_micros),0) AS quantity
+                       FROM sales_return_lines r JOIN sales_returns d ON d.id=r.return_id
+                       JOIN sales_documents s ON s.id=d.sale_id
+                       WHERE s.currency_code=? AND d.document_date BETWEEN ? AND ?""",
+                    (currency, start_date, end_date),
+                ).fetchone()
+                purchases = connection.execute(
+                    """SELECT COUNT(*) AS document_count,COALESCE(SUM(total_minor),0) AS total_minor,
+                              COALESCE(SUM(extra_cost_minor),0) AS extra_cost_minor
+                       FROM purchase_documents WHERE status='posted' AND currency_code=?
+                       AND document_date BETWEEN ? AND ?""", (currency, start_date, end_date)
+                ).fetchone()
+                purchase_returns = connection.execute(
+                    """SELECT COUNT(*) AS document_count,COALESCE(SUM(total_credit_minor),0) AS credit_minor
+                       FROM purchase_returns r JOIN purchase_documents p ON p.id=r.purchase_id
+                       WHERE p.currency_code=? AND r.document_date BETWEEN ? AND ?""",
+                    (currency, start_date, end_date),
+                ).fetchone()
+                top = connection.execute(
+                    """SELECT p.name AS product_name,v.title AS variant_title,
+                              SUM(sl.quantity_micros) AS quantity_sold_micros,
+                              SUM(sl.line_total_minor) AS sales_minor,
+                              SUM(sl.line_cost_total_minor) AS cogs_minor
+                       FROM sales_lines sl JOIN sales_documents s ON s.id=sl.sale_id
+                       JOIN product_variants v ON v.id=sl.variant_id
+                       JOIN products p ON p.id=v.product_id
+                       WHERE s.status='posted' AND s.currency_code=? AND s.document_date BETWEEN ? AND ?
+                       GROUP BY v.id ORDER BY sales_minor DESC LIMIT 10""",
+                    (currency, start_date, end_date),
+                ).fetchall()
+                financial = self.get_financial_summary(start_date, end_date, currency)
+                if not financial.get("ok"):
+                    raise DocumentError(financial.get("error", "financial summary unavailable"))
+                net_sales = int(sales["gross_sales_minor"]) - int(sales_returns["refund_minor"])
+                net_cogs = int(sales_cogs["amount"]) - int(cogs_returned["amount"])
+                return {"ok": True, "sales": {
+                    **dict(sales), "returns_count": int(sales_returns["document_count"]),
+                    "refund_minor": int(sales_returns["refund_minor"]), "net_sales_minor": net_sales,
+                    "cogs_minor": net_cogs, "gross_profit_minor": net_sales - net_cogs,
+                    "units_sold_micros": int(sales_cogs["quantity"]),
+                    "units_returned_micros": int(cogs_returned["quantity"]),
+                }, "purchases": {
+                    **dict(purchases), "returns_count": int(purchase_returns["document_count"]),
+                    "return_credit_minor": int(purchase_returns["credit_minor"]),
+                    "net_purchase_cost_minor": int(purchases["total_minor"]) - int(purchase_returns["credit_minor"]),
+                }, "financial": financial["summary"], "top_products": [dict(row) for row in top]}
+        except (DocumentError, ValueError, sqlite3.Error) as exc:
+            return self._error(exc)
+
+    def get_inventory_report(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT p.name AS product_name,v.title AS variant_title,v.id AS variant_id,
+                              COALESCE(s.quantity_micros,0) AS quantity_micros,
+                              COALESCE(s.inventory_value_minor,0) AS inventory_value_minor,
+                              CASE WHEN COALESCE(s.quantity_micros,0)>0
+                                   THEN (2*COALESCE(s.inventory_value_minor,0)*1000000+s.quantity_micros)/(2*s.quantity_micros)
+                                   ELSE 0 END AS average_cost_minor
+                       FROM product_variants v JOIN products p ON p.id=v.product_id
+                       LEFT JOIN variant_inventory_valuation s ON s.variant_id=v.id
+                       WHERE p.is_active=1 AND v.is_active=1 ORDER BY p.name,v.title"""
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows],
+                        "summary": {"variant_count": len(rows),
+                                    "quantity_micros": sum(int(x["quantity_micros"]) for x in rows),
+                                    "inventory_value_minor": sum(int(x["inventory_value_minor"]) for x in rows)}}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def get_dashboard_summary(self, report_date: str | None = None) -> dict[str, Any]:
+        try:
+            from datetime import date
+            day = report_date or date.today().isoformat()
+            date.fromisoformat(day)
+            with closing(self._open()) as connection:
+                sales = connection.execute(
+                    "SELECT COUNT(*) AS count,COALESCE(SUM(total_minor),0) AS total FROM sales_documents WHERE status='posted' AND document_date=?",
+                    (day,),
+                ).fetchone()
+                purchases = connection.execute(
+                    "SELECT COUNT(*) AS count,COALESCE(SUM(total_minor),0) AS total FROM purchase_documents WHERE status='posted' AND document_date=?",
+                    (day,),
+                ).fetchone()
+                recent = connection.execute(
+                    """SELECT s.id,s.document_number,s.document_date,s.total_minor,
+                              COALESCE(p.display_name,'مشتری گذری') AS party_name
+                       FROM sales_documents s LEFT JOIN parties p ON p.id=s.customer_id
+                       WHERE s.status='posted' ORDER BY s.id DESC LIMIT 5"""
+                ).fetchall()
+                stock = connection.execute(
+                    """SELECT COALESCE(SUM(quantity_micros),0) AS quantity_micros,
+                              COALESCE(SUM(inventory_value_minor),0) AS inventory_value_minor
+                       FROM variant_inventory_valuation"""
+                ).fetchone()
+                return {"ok": True, "date": day, "sales_count": int(sales["count"]),
+                        "sales_total_minor": int(sales["total"]),
+                        "purchase_count": int(purchases["count"]),
+                        "purchase_total_minor": int(purchases["total"]),
+                        "inventory": dict(stock), "recent_sales": [dict(x) for x in recent]}
+        except (ValueError, sqlite3.Error) as exc:
+            return self._error(exc)
+
     def get_inventory_valuation(self, variant_id: int) -> dict[str, Any]:
         if isinstance(variant_id, bool) or not isinstance(variant_id, int) or variant_id < 1:
             return self._error(DocumentError("variant_id must be a positive integer"))
