@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,10 @@ def default_database_path() -> Path:
         root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
         return root / "VeragBusiness" / "data" / "verag.sqlite3"
     return Path.home() / ".local" / "share" / "verag-business" / "verag.sqlite3"
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 class DesktopApi:
