@@ -7,6 +7,7 @@ from typing import Any
 
 from app.application.services.documents_service import DocumentError, post_purchase, post_sale
 from app.application.services.returns_service import ReturnError, post_purchase_return, post_sales_return
+from app.application.services.finance_service import FinanceError, record_expense
 from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
 
@@ -289,6 +290,87 @@ class DesktopApi:
                 ).fetchall()
                 return {"ok": True, "items": [dict(row) for row in rows]}
         except sqlite3.Error as exc:
+            return self._error(exc)
+
+
+    def post_expense(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(FinanceError("expense payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                expense_id = record_expense(
+                    connection, amount_minor=payload.get("amount_minor"),
+                    currency_code=payload.get("currency_code", "IRR"),
+                    occurred_on=payload.get("occurred_on"),
+                    description=payload.get("description"),
+                    party_id=payload.get("party_id"),
+                )
+                return {"ok": True, "expense_id": expense_id}
+        except (FinanceError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def get_financial_summary(
+        self, start_date: str = "0001-01-01", end_date: str = "9999-12-31",
+        currency_code: str = "IRR",
+    ) -> dict[str, Any]:
+        try:
+            from datetime import date
+            date.fromisoformat(start_date)
+            date.fromisoformat(end_date)
+            if start_date > end_date:
+                raise DocumentError("start_date cannot be after end_date")
+            if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
+                raise DocumentError("currency_code must be a 3-letter code")
+            with closing(self._open()) as connection:
+                tx = connection.execute(
+                    """SELECT
+                       COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount_minor ELSE 0 END),0) AS income_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='refund' THEN amount_minor ELSE 0 END),0) AS refunds_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_minor ELSE 0 END),0) AS expenses_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='collection' THEN amount_minor ELSE 0 END),0) AS collections_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='payment' THEN amount_minor ELSE 0 END),0) AS payments_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='payable' THEN amount_minor ELSE 0 END),0) AS payables_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='receivable' THEN amount_minor ELSE 0 END),0) AS receivables_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='adjustment' AND source_type='purchase_return' THEN amount_minor ELSE 0 END),0) AS purchase_credits_minor
+                       FROM financial_transactions
+                       WHERE currency_code=? AND substr(occurred_at,1,10) BETWEEN ? AND ?""",
+                    (currency_code.upper(), start_date, end_date),
+                ).fetchone()
+                sold_cogs = connection.execute(
+                    """SELECT COALESCE(SUM(sl.line_cost_total_minor),0) AS amount
+                       FROM sales_lines sl JOIN sales_documents sd ON sd.id=sl.sale_id
+                       WHERE sd.currency_code=? AND sd.document_date BETWEEN ? AND ?""",
+                    (currency_code.upper(), start_date, end_date),
+                ).fetchone()["amount"]
+                returned_cogs = connection.execute(
+                    """SELECT COALESCE(SUM(srl.cogs_reversed_minor),0) AS amount
+                       FROM sales_return_lines srl JOIN sales_returns sr ON sr.id=srl.return_id
+                       JOIN sales_documents sd ON sd.id=sr.sale_id
+                       WHERE sd.currency_code=? AND sr.document_date BETWEEN ? AND ?""",
+                    (currency_code.upper(), start_date, end_date),
+                ).fetchone()["amount"]
+                variance = connection.execute(
+                    """SELECT COALESCE(SUM(prl.variance_minor),0) AS amount
+                       FROM purchase_return_lines prl JOIN purchase_returns pr ON pr.id=prl.return_id
+                       JOIN purchase_documents pd ON pd.id=pr.purchase_id
+                       WHERE pd.currency_code=? AND pr.document_date BETWEEN ? AND ?""",
+                    (currency_code.upper(), start_date, end_date),
+                ).fetchone()["amount"]
+                inventory = connection.execute(
+                    "SELECT COALESCE(SUM(inventory_value_minor),0) FROM variant_inventory_valuation"
+                ).fetchone()[0]
+                data = dict(tx)
+                data["cogs_minor"] = int(sold_cogs) - int(returned_cogs)
+                data["purchase_return_variance_minor"] = int(variance)
+                data["net_revenue_minor"] = int(data["income_minor"]) - int(data["refunds_minor"])
+                data["net_profit_minor"] = data["net_revenue_minor"] - data["cogs_minor"] - int(data["expenses_minor"]) - int(variance)
+                data["cash_in_minor"] = int(data["collections_minor"])
+                data["cash_out_minor"] = int(data["payments_minor"]) + int(data["refunds_minor"]) + int(data["expenses_minor"])
+                data["open_payables_minor"] = int(data["payables_minor"]) - int(data["payments_minor"]) - int(data["purchase_credits_minor"])
+                data["open_receivables_minor"] = int(data["receivables_minor"]) - int(data["collections_minor"]) - int(data["refunds_minor"])
+                data["inventory_value_minor"] = int(inventory)
+                return {"ok": True, "summary": data}
+        except (DocumentError, ValueError, sqlite3.Error) as exc:
             return self._error(exc)
 
     def get_party_balances(self) -> dict[str, Any]:
