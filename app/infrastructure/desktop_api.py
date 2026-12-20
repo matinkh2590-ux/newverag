@@ -370,6 +370,7 @@ class DesktopApi:
                        COALESCE(SUM(CASE WHEN transaction_type='refund' AND account_id IS NOT NULL THEN amount_minor
                                          WHEN transaction_type='adjustment' AND source_type='sales_return_refund_settlement' THEN amount_minor
                                          ELSE 0 END),0) AS cash_refunds_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='adjustment' AND source_type='sales_return_refund_settlement' THEN amount_minor ELSE 0 END),0) AS refund_settlements_minor,
                        COALESCE(SUM(CASE WHEN transaction_type='payable' THEN amount_minor ELSE 0 END),0) AS payables_minor,
                        COALESCE(SUM(CASE WHEN transaction_type='receivable' THEN amount_minor ELSE 0 END),0) AS receivables_minor,
                        COALESCE(SUM(CASE WHEN transaction_type='adjustment' AND source_type='purchase_return' THEN amount_minor ELSE 0 END),0) AS purchase_credits_minor
@@ -408,7 +409,7 @@ class DesktopApi:
                 data["cash_in_minor"] = int(data["collections_minor"])
                 data["cash_out_minor"] = int(data["payments_minor"]) + int(data["cash_refunds_minor"]) + int(data["expenses_minor"])
                 data["open_payables_minor"] = int(data["payables_minor"]) - int(data["payments_minor"]) - int(data["purchase_credits_minor"])
-                data["open_receivables_minor"] = int(data["receivables_minor"]) - int(data["collections_minor"]) - int(data["refunds_minor"]) + int(data["cash_refunds_minor"])
+                data["open_receivables_minor"] = int(data["receivables_minor"]) - int(data["collections_minor"]) - int(data["refunds_minor"]) + int(data["refund_settlements_minor"])
                 data["inventory_value_minor"] = int(inventory)
                 return {"ok": True, "summary": data}
         except (DocumentError, ValueError, sqlite3.Error) as exc:
