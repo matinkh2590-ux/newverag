@@ -93,3 +93,56 @@ def test_desktop_api_resolves_active_barcode_and_lists_customer_parties(tmp_path
     assert customers["ok"] is True
     assert [item["id"] for item in customers["items"]] == [customer]
     assert api.get_variant_by_barcode("retired-or-unknown")["ok"] is False
+
+
+
+def test_desktop_api_posts_returns_and_reports_remaining_quantities(tmp_path):
+    from app.application.services.documents_service import post_sale
+
+    path = tmp_path / "returns-api.sqlite3"
+    supplier, variant = _seed(path)
+    connection = connect(path)
+    now = "2026-12-20T00:00:00+00:00"
+    customer = connection.execute(
+        "INSERT INTO parties(party_type,display_name,created_at,updated_at) VALUES('customer','Buyer',?,?)",
+        (now, now),
+    ).lastrowid
+    connection.commit()
+    connection.close()
+    api = DesktopApi(path)
+
+    purchase = api.post_purchase({
+        "document_number": "API-RET-P-1", "supplier_id": supplier,
+        "document_date": "2026-12-20", "currency_code": "IRR",
+        "lines": [{"variant_id": variant, "quantity_micros": 2_000_000, "unit_cost_minor": 800}],
+    })
+    assert purchase["ok"] is True
+    purchase_lines = api.get_purchase_returnable_lines(purchase["document_id"])
+    line = purchase_lines["items"][0]
+    purchase_return = api.post_purchase_return({
+        "purchase_id": purchase["document_id"], "document_number": "API-RET-PR-1",
+        "document_date": "2026-12-20",
+        "lines": [{"purchase_line_id": line["purchase_line_id"], "quantity_micros": 500_000}],
+    })
+    assert purchase_return["ok"] is True
+    remaining_purchase = api.get_purchase_returnable_lines(purchase["document_id"])
+    assert remaining_purchase["items"][0]["available_quantity_micros"] == 1_500_000
+
+    connection = connect(path)
+    sale_id = post_sale(
+        connection, document_number="API-RET-S-1", document_date="2026-12-20",
+        currency_code="IRR", customer_id=customer,
+        lines=[{"variant_id": variant, "quantity_micros": 500_000, "unit_price_minor": 1200}],
+    )
+    connection.close()
+    sales_lines = api.get_sales_returnable_lines(sale_id)
+    sales_return = api.post_sales_return({
+        "sale_id": sale_id, "document_number": "API-RET-SR-1",
+        "document_date": "2026-12-20",
+        "lines": [{"sales_line_id": sales_lines["items"][0]["sales_line_id"],
+                   "quantity_micros": 500_000, "restockable": True}],
+    })
+    assert sales_return["ok"] is True
+    assert api.get_sales_return_history()["items"][0]["id"] == sales_return["return_id"]
+    balances = api.get_party_balances()
+    assert balances["ok"] is True
