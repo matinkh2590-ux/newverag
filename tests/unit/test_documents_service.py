@@ -156,3 +156,17 @@ def test_payment_cannot_exceed_document_total(db):
             lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 100}],
             paid_minor=101)
     assert connection.execute("SELECT COUNT(*) FROM purchase_documents").fetchone()[0] == 0
+
+
+
+def test_walk_in_sale_cannot_leave_untracked_partial_receivable(db):
+    connection, supplier, _, variant = db
+    post_purchase(connection, document_number="P-WALKIN-1", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 500}])
+    with pytest.raises(DocumentError, match="select a customer"):
+        post_sale(connection, document_number="S-WALKIN-1",
+            document_date="2026-12-20", currency_code="IRR",
+            paid_minor=300,
+            lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 900}])
+    assert connection.execute("SELECT COUNT(*) FROM sales_documents").fetchone()[0] == 0
