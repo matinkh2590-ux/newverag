@@ -163,6 +163,29 @@ class DesktopApi:
         except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
             return self._error(exc)
 
+
+    def get_party_ledger(self, party_id: int, limit: int = 500) -> dict[str, Any]:
+        if isinstance(party_id, bool) or not isinstance(party_id, int) or party_id < 1:
+            return self._error(PartyError("party_id must be a positive integer"))
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            return self._error(PartyError("limit must be between 1 and 1000"))
+        try:
+            with closing(self._open()) as connection:
+                party = connection.execute(
+                    "SELECT id,party_type,display_name FROM parties WHERE id=?", (party_id,)
+                ).fetchone()
+                if party is None:
+                    raise PartyError("party not found")
+                rows = connection.execute(
+                    """SELECT id,transaction_type,amount_minor,currency_code,source_type,
+                              source_id,description,occurred_at
+                       FROM financial_transactions WHERE party_id=?
+                       ORDER BY occurred_at,id LIMIT ?""", (party_id, limit)
+                ).fetchall()
+                return {"ok": True, "party": dict(party), "items": [dict(row) for row in rows]}
+        except (PartyError, sqlite3.Error) as exc:
+            return self._error(exc)
+
     def get_parties(self, party_type: str = "all") -> dict[str, Any]:
         if party_type not in {"all", "customer", "supplier", "both"}:
             return self._error(PartyError("party_type must be all, customer, supplier, or both"))
