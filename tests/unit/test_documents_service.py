@@ -140,7 +140,7 @@ def test_walk_in_sale_defaults_to_fully_paid_cash_sale(db):
         document_date="2026-12-20", currency_code="IRR",
         lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 350}])
     rows = connection.execute(
-        "SELECT transaction_type, amount_minor FROM financial_transactions WHERE source_id=? ORDER BY id",
+        "SELECT transaction_type, amount_minor FROM financial_transactions WHERE source_type IN ('sale','sale_receivable','sale_collection') AND source_id=? ORDER BY id",
         (str(sale_id),),
     ).fetchall()
     assert [(r["transaction_type"], r["amount_minor"]) for r in rows] == [
