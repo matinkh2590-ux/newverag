@@ -1,0 +1,21 @@
+(()=> {
+ const main=document.querySelector('main');if(!main)return;
+ const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
+ const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
+ const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round((n||0)/10))+' تومان';
+ const qty=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:3}).format((n||0)/1000000);
+ const heading=main.querySelector('div.flex.flex-wrap.items-center.justify-between')||main.firstElementChild;
+ Array.from(main.children).forEach(x=>{if(x!==heading)x.hidden=true});
+ const panel=el('section','w-full min-w-0 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-4');
+ panel.appendChild(el('h2','font-headline text-headline-sm','وضعیت واقعی کسب‌وکار'));
+ const cards=el('div','grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3');panel.appendChild(cards);
+ const metric=(label)=>{const c=el('div','rounded border p-3 flex flex-col gap-1');c.appendChild(el('span','text-sm text-light-on-surface-variant',label));const v=el('strong','text-xl tabular-nums','—');c.appendChild(v);cards.appendChild(c);return v};
+ const sales=metric('فروش امروز'),purchases=metric('خرید امروز'),stock=metric('مقدار موجودی'),value=metric('ارزش موجودی');
+ const dateLine=el('p','text-xs text-light-on-surface-variant');panel.appendChild(dateLine);
+ const actions=el('div','flex flex-wrap gap-2');[['ثبت فروش','../new-sale/NewSaleAndBarcode.html'],['ثبت خرید','../purchasing/PurchasingAndSuppliers.html'],['مدیریت کالا','../products-inventory/ProductsAndInventory.html'],['اشخاص','../parties/PartiesAndLedger.html']].forEach(([t,u])=>{const a=el('a','rounded border px-3 py-2 text-sm',t);a.href=u;actions.appendChild(a)});panel.appendChild(actions);
+ panel.appendChild(el('h3','font-title text-title-md','آخرین فاکتورهای فروش'));
+ const recent=el('div','flex flex-col gap-2');panel.appendChild(recent);
+ if(heading)heading.insertAdjacentElement('afterend',panel);else main.insertBefore(panel,main.firstChild);
+ const init=async()=>{try{const api=await apiReady();const d=new Date();const day=d.toISOString().slice(0,10);const r=await api.get_dashboard_summary(day);if(!r.ok)throw Error(r.error);sales.textContent=money(r.sales_total_minor)+' ('+r.sales_count+' فاکتور)';purchases.textContent=money(r.purchase_total_minor)+' ('+r.purchase_count+' فاکتور)';stock.textContent=qty(r.inventory.quantity_micros);value.textContent=money(r.inventory.inventory_value_minor);dateLine.textContent='تاریخ گزارش: '+r.date;recent.replaceChildren();if(!r.recent_sales.length){recent.appendChild(el('p','text-sm text-light-on-surface-variant','هنوز فاکتور فروشی ثبت نشده است.'));return}r.recent_sales.forEach(x=>recent.appendChild(el('div','rounded border p-2 text-sm flex flex-wrap justify-between gap-2',x.document_number+' | '+x.party_name+' | '+x.document_date+' | '+money(x.total_minor))))}catch(e){recent.textContent='بارگذاری داشبورد ناموفق بود: '+(e.message||e)}};
+ init();
+})();
