@@ -14,8 +14,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Build local stylesheet
-        run: npm run build:css
+      - name: Build local UI and scanner assets
+        run: npm run build:assets
       - name: Validate JavaScript syntax
         run: |
           node --check assets/js/purchase-runtime.js
@@ -25,6 +25,7 @@ jobs:
           node --check assets/js/finance-runtime.js
           node --check assets/js/catalog-runtime.js
           node --check assets/js/parties-runtime.js
+          node --check assets/js/mobile-scanner.js
       - run: npx playwright install --with-deps chromium
       - run: npm run test:uiux
       - uses: actions/upload-artifact@v4
