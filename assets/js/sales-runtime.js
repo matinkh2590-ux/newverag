@@ -51,7 +51,7 @@
   const api=await apiReady(),results=await Promise.all([api.get_variants(),api.get_customers(),api.get_accounts()]);
   if(!results[0].ok||!results[1].ok||!results[2].ok)throw Error(results[0].error||results[1].error||results[2].error||'دریافت اطلاعات ناموفق بود');
   state.variants=results[0].items;state.customers=results[1].items;
-  if(accountSelect){accountSelect.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor));o.value=x.id;accountSelect.appendChild(o)})}
+  if(accountSelect){accountSelect.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;accountSelect.appendChild(o)})}
   variant.replaceChildren();state.variants.forEach(v=>{const o=el('option','',v.product_name+' — '+v.variant_title+' | موجودی '+(v.quantity_micros/1000000));o.value=v.variant_id;variant.appendChild(o)});
   if(customer){customer.replaceChildren();const walk=el('option','','مشتری گذری / نقدی');walk.value='';customer.appendChild(walk);state.customers.forEach(x=>{const o=el('option','',x.display_name+(x.phone?' — '+x.phone:''));o.value=x.id;customer.appendChild(o)});customer.onchange=()=>{pay.dataset.touched='';render()}}
   const setVariant=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v)price.value=String(Math.round(v.sale_price_minor/10))};
