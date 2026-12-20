@@ -26,13 +26,13 @@
  const expenseList=el('div','flex flex-col gap-2');panel.appendChild(expenseList);
  const status=el('p','text-sm');status.setAttribute('role','status');panel.appendChild(status);
  const table=section.querySelector('table');const body=table.querySelector('tbody');body.replaceChildren();
- const headers=table.querySelectorAll('thead th');['کالا و تنوع','تعداد','قیمت واحد','تخفیف','هزینه اختصاصی','جمع بهای تمام‌شده',''].forEach((t,i)=>{if(headers[i])headers[i].textContent=t;});
+ const headerRow=table.querySelector('thead tr');const labels=['کالا و تنوع','تعداد','قیمت واحد','تخفیف','هزینه اختصاصی','جمع بهای تمام‌شده','عملیات'];while(headerRow.children.length<labels.length)headerRow.appendChild(el('th','px-3 py-3 text-sm',''));Array.from(headerRow.children).forEach((h,i)=>h.textContent=labels[i]);
  const aside=section.querySelector('aside');const summary=aside.querySelectorAll('div.flex.justify-between span.tabular-nums');
  if(summary[0])summary[0].id='vr-purchase-goods';if(summary[1])summary[1].id='vr-purchase-extra';if(summary[2])summary[2].id='vr-purchase-total';
  const paid=aside.querySelector('input[type=number]');paid.id='vr-purchase-paid';paid.value='0';paid.min='0';
  const balance=aside.querySelector('div.bg-warning-container span:last-child');if(balance)balance.id='vr-purchase-balance';
  const submit=aside.querySelector('button');submit.id='vr-purchase-submit';
- section.insertBefore(panel,section.firstChild);
+ const contentColumn=section.querySelector('div.lg\\:col-span-8');if(contentColumn)contentColumn.insertBefore(panel,contentColumn.firstChild);else section.insertBefore(panel,section.firstChild);
  const renderExpenses=()=>{expenseList.replaceChildren();state.expenses.forEach((e,i)=>{
   const row=el('div','grid grid-cols-1 md:grid-cols-12 gap-2');
   const title=el('input','md:col-span-7 rounded border px-3 py-2');title.placeholder='عنوان هزینه، مانند حمل';title.value=e.title;title.oninput=()=>e.title=title.value;
