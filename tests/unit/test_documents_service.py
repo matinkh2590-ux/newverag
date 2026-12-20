@@ -123,7 +123,7 @@ def test_sale_posts_revenue_receivable_and_partial_collection(db):
         paid_minor=300,
         lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 900}])
     rows = connection.execute(
-        "SELECT transaction_type, amount_minor FROM financial_transactions WHERE source_id=? ORDER BY id",
+        "SELECT transaction_type, amount_minor FROM financial_transactions WHERE source_type IN ('sale','sale_receivable','sale_collection') AND source_id=? ORDER BY id",
         (str(sale_id),),
     ).fetchall()
     assert [(r["transaction_type"], r["amount_minor"]) for r in rows] == [
