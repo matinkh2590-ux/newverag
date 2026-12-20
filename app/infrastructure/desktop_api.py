@@ -770,11 +770,19 @@ class DesktopApi:
                 inventory = connection.execute(
                     "SELECT COALESCE(SUM(inventory_value_minor),0) FROM variant_inventory_valuation"
                 ).fetchone()[0]
+                inventory_adjustments = connection.execute(
+                    """SELECT COALESCE(SUM(CASE WHEN quantity_delta_micros<0 THEN value_minor ELSE 0 END),0) AS loss_minor,
+                              COALESCE(SUM(CASE WHEN quantity_delta_micros>0 THEN value_minor ELSE 0 END),0) AS gain_minor
+                       FROM inventory_adjustments WHERE occurred_at BETWEEN ? AND ?""",
+                    (start_date, end_date),
+                ).fetchone()
                 data = dict(tx)
                 data["cogs_minor"] = int(sold_cogs) - int(returned_cogs)
                 data["purchase_return_variance_minor"] = int(variance)
+                data["inventory_loss_minor"] = int(inventory_adjustments["loss_minor"])
+                data["inventory_gain_minor"] = int(inventory_adjustments["gain_minor"])
                 data["net_revenue_minor"] = int(data["income_minor"]) - int(data["refunds_minor"])
-                data["net_profit_minor"] = data["net_revenue_minor"] - data["cogs_minor"] - int(data["expenses_minor"]) - int(variance)
+                data["net_profit_minor"] = data["net_revenue_minor"] - data["cogs_minor"] - int(data["expenses_minor"]) - int(variance) - data["inventory_loss_minor"] + data["inventory_gain_minor"]
                 data["cash_in_minor"] = int(data["collections_minor"])
                 data["cash_out_minor"] = int(data["payments_minor"]) + int(data["cash_refunds_minor"]) + int(data["expenses_minor"])
                 data["open_payables_minor"] = int(data["payables_minor"]) - int(data["payments_minor"]) - int(data["purchase_credits_minor"])
