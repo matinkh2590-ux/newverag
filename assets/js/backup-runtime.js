@@ -1,0 +1,23 @@
+(()=> {
+ const section=document.getElementById('backup');if(!section)return;
+ const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
+ const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
+ const panel=el('div','flex flex-col gap-4');
+ panel.appendChild(el('h2','font-headline text-headline-sm','پشتیبان‌گیری و بازیابی اطلاعات'));
+ panel.appendChild(el('p','text-sm text-light-on-surface-variant','نسخه پشتیبان به‌صورت فایل SQLite محلی ذخیره می‌شود و رمزنگاری‌شده نیست. فایل را در محل امن نگهداری کنید.'));
+ const actions=el('div','flex flex-wrap gap-2');const create=el('button','rounded bg-light-primary text-light-on-primary px-4 py-2','ایجاد نسخه پشتیبان');create.type='button';const restore=el('button','rounded border px-4 py-2','انتخاب فایل و بازیابی');restore.type='button';actions.append(create,restore);panel.appendChild(actions);
+ const status=el('p','text-sm');status.setAttribute('role','status');panel.appendChild(status);
+ const history=el('div','w-full overflow-x-auto');panel.appendChild(el('h3','font-title text-title-md','تاریخچه پشتیبان‌ها'));panel.appendChild(history);
+ section.replaceChildren(panel);
+ const modal=document.getElementById('restore-modal'),confirmButton=document.getElementById('confirm-restore-btn'),cancelButton=document.getElementById('cancel-restore-btn');
+ let api,selectedPath=null;
+ const render=items=>{history.replaceChildren();const t=el('table','w-full text-right border-collapse');const h=el('thead','bg-light-surface-container-low dark:bg-dark-surface-container-high');const hr=el('tr','');['نام فایل','تاریخ','حجم','وضعیت'].forEach(x=>hr.appendChild(el('th','px-3 py-2 text-xs',x)));h.appendChild(hr);t.appendChild(h);const b=el('tbody','');items.forEach(x=>{const tr=el('tr','border-t');const size=(x.size_bytes/1048576).toFixed(2)+' MB';[x.name,x.modified_at,size,'اعتبارسنجی‌شده'].forEach(v=>tr.appendChild(el('td','px-3 py-2 text-sm',v)));b.appendChild(tr)});if(!items.length){const tr=el('tr','');tr.appendChild(el('td','px-3 py-4 text-sm text-light-on-surface-variant','هنوز نسخه پشتیبانی ایجاد نشده است.'));b.appendChild(tr)}t.appendChild(b);history.appendChild(t)};
+ const refresh=async()=>{const r=await api.get_backup_history();if(!r.ok)throw Error(r.error);render(r.items)};
+ const init=async()=>{try{api=await apiReady();await refresh();
+  create.onclick=async()=>{create.disabled=true;try{const r=await api.create_database_backup();if(!r.ok)throw Error(r.error);status.textContent='نسخه پشتیبان ساخته شد: '+r.path;status.className='text-sm text-success';await refresh()}catch(e){status.textContent=e.message||'ایجاد نسخه پشتیبان ناموفق بود';status.className='text-sm text-light-error'}finally{create.disabled=false}};
+  restore.onclick=async()=>{const r=await api.select_restore_backup_file();if(r.cancelled)return;if(!r.ok)throw Error(r.error);selectedPath=r.path;const fileLine=modal?.querySelector('div.bg-light-surface-container-low');if(fileLine)fileLine.textContent='فایل انتخاب‌شده: '+r.name+'؛ پیش از بازیابی، یک پشتیبان خودکار از دیتابیس فعلی ساخته می‌شود.';if(modal)modal.hidden=false};
+  if(cancelButton)cancelButton.onclick=()=>{selectedPath=null;if(modal)modal.hidden=true};
+  if(confirmButton)confirmButton.onclick=async()=>{if(!selectedPath)return;confirmButton.disabled=true;try{const r=await api.restore_database_backup(selectedPath);if(!r.ok)throw Error(r.error);status.textContent='بازیابی انجام شد. پشتیبان ایمنی دیتابیس قبلی: '+r.safety_backup_path;if(modal)modal.hidden=true;window.location.reload()}catch(e){status.textContent=e.message||'بازیابی ناموفق بود';status.className='text-sm text-light-error';if(modal)modal.hidden=true}finally{confirmButton.disabled=false;selectedPath=null}};
+ }catch(e){status.textContent='اتصال به سرویس پشتیبان برقرار نشد: '+(e.message||e)}};
+ init();
+})();
