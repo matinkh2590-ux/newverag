@@ -14,7 +14,8 @@ def test_all_migrations_apply_once_and_create_core_schema(tmp_path):
                 "product_variants", "barcode_registry", "parties", "purchase_documents",
                 "purchase_lines", "sales_documents", "sales_lines", "stock_movements",
                 "financial_transactions", "app_settings", "purchase_shared_expenses",
-                "variant_inventory_valuation", "purchase_returns", "purchase_return_lines",\n                "sales_returns", "sales_return_lines"} <= tables
+                "variant_inventory_valuation", "purchase_returns", "purchase_return_lines",
+                "sales_returns", "sales_return_lines"} <= tables
     finally:
         connection.close()
 
