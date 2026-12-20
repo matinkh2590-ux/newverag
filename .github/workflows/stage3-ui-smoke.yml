@@ -20,6 +20,8 @@ jobs:
         run: |
           node --check assets/js/purchase-runtime.js
           node --check assets/js/sales-runtime.js
+          node --check assets/js/purchase-returns-runtime.js
+          node --check assets/js/sales-returns-runtime.js
       - run: npx playwright install --with-deps chromium
       - run: npm run test:uiux
       - uses: actions/upload-artifact@v4
