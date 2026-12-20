@@ -14,6 +14,7 @@ from app.application.services.finance_service import FinanceError, create_financ
 from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
 from app.infrastructure.mobile_scanner import MobileScannerError, MobileScannerServer
+from app.infrastructure.backup_service import BackupError, create_backup, list_backups, restore_backup
 
 
 def default_database_path() -> Path:
@@ -31,6 +32,7 @@ class DesktopApi:
     def __init__(self, database_path: str | Path | None = None) -> None:
         self.database_path = Path(database_path) if database_path else default_database_path()
         self.mobile_scanner = MobileScannerServer()
+        self.window = None
 
     def _open(self) -> sqlite3.Connection:
         connection = connect(self.database_path)
@@ -234,6 +236,51 @@ class DesktopApi:
         except (PartyError, sqlite3.Error, TypeError, AttributeError) as exc:
             return self._error(exc)
 
+
+
+    def set_window(self, window: Any) -> None:
+        self.window = window
+
+    def get_backup_history(self) -> dict[str, Any]:
+        try:
+            directory = self.database_path.parent / "Backups"
+            return {"ok": True, "items": list_backups(directory)}
+        except (BackupError, OSError) as exc:
+            return self._error(exc)
+
+    def create_database_backup(self) -> dict[str, Any]:
+        try:
+            directory = self.database_path.parent / "Backups"
+            path = create_backup(self.database_path, directory)
+            return {"ok": True, "path": str(path), "name": path.name}
+        except (BackupError, OSError, sqlite3.Error) as exc:
+            return self._error(exc)
+
+    def select_restore_backup_file(self) -> dict[str, Any]:
+        if self.window is None:
+            return self._error(BackupError("پنجره دسکتاپ برای انتخاب فایل آماده نیست."))
+        try:
+            import webview
+            selected = self.window.create_file_dialog(
+                webview.OPEN_DIALOG, allow_multiple=False,
+                file_types=("SQLite backup (*.sqlite3;*.sqlite;*.db)",),
+            )
+            if not selected:
+                return {"ok": False, "cancelled": True}
+            path = selected[0] if isinstance(selected, (list, tuple)) else selected
+            return {"ok": True, "path": str(path), "name": Path(path).name}
+        except (BackupError, OSError, RuntimeError) as exc:
+            return self._error(exc)
+
+    def restore_database_backup(self, backup_path: str) -> dict[str, Any]:
+        try:
+            if not isinstance(backup_path, str) or not backup_path.strip():
+                raise BackupError("فایل پشتیبان انتخاب نشده است.")
+            safety_backup = create_backup(self.database_path, self.database_path.parent / "Backups")
+            restore_backup(self.database_path, backup_path)
+            return {"ok": True, "safety_backup_path": str(safety_backup), "restored_from": backup_path}
+        except (BackupError, OSError, sqlite3.Error) as exc:
+            return self._error(exc)
 
     def start_mobile_scan_session(self) -> dict[str, Any]:
         try:
