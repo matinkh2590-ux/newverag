@@ -1,0 +1,24 @@
+name: UIUX browser smoke tests
+on:
+  push:
+    branches:
+      - stage2-uiux-normalized
+  workflow_dispatch:
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stage2-uiux-normalized
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:uiux
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verag-uiux-browser-test-results
+          path: test-results/
