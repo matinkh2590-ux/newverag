@@ -116,8 +116,8 @@ def record_settlement(
     account_id: int, amount_minor: int, currency_code: str,
     occurred_on: str, description: str,
 ) -> int:
-    if transaction_type not in {"collection", "payment"}:
-        raise FinanceError("transaction_type must be collection or payment")
+    if transaction_type not in {"collection", "payment", "refund"}:
+        raise FinanceError("transaction_type must be collection, payment, or refund")
     party_id = _positive_int(party_id, "party_id")
     amount_minor = _positive_int(amount_minor, "amount_minor")
     if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
@@ -139,8 +139,8 @@ def record_settlement(
         ).fetchone()
         if party is None:
             raise FinanceError("active party not found")
-        if transaction_type == "collection" and party["party_type"] not in {"customer", "both"}:
-            raise FinanceError("collection requires a customer or both-type party")
+        if transaction_type in {"collection", "refund"} and party["party_type"] not in {"customer", "both"}:
+            raise FinanceError("customer settlement requires a customer or both-type party")
         if transaction_type == "payment" and party["party_type"] not in {"supplier", "both"}:
             raise FinanceError("payment requires a supplier or both-type party")
 
@@ -148,29 +148,47 @@ def record_settlement(
             balance = connection.execute(
                 """SELECT COALESCE(SUM(CASE WHEN transaction_type='receivable' THEN amount_minor
                                             WHEN transaction_type IN ('collection','refund') THEN -amount_minor
+                                            WHEN transaction_type='adjustment' AND source_type='sales_return_refund_settlement' THEN amount_minor
                                             ELSE 0 END),0)
                    FROM financial_transactions WHERE party_id=? AND currency_code=?""",
                 (party_id, currency_code.upper()),
             ).fetchone()[0]
-        else:
+            if amount_minor > int(balance):
+                raise FinanceError("settlement amount exceeds the open party balance")
+            stored_type, source_type = "collection", "manual_settlement"
+        elif transaction_type == "payment":
             balance = connection.execute(
                 """SELECT COALESCE(SUM(CASE WHEN transaction_type='payable' THEN amount_minor
-                                            WHEN transaction_type IN ('payment','adjustment') THEN -amount_minor
+                                            WHEN transaction_type='payment' THEN -amount_minor
+                                            WHEN transaction_type='adjustment' AND source_type='purchase_return' THEN -amount_minor
                                             ELSE 0 END),0)
                    FROM financial_transactions WHERE party_id=? AND currency_code=?""",
                 (party_id, currency_code.upper()),
             ).fetchone()[0]
-        if amount_minor > int(balance):
-            raise FinanceError("settlement amount exceeds the open party balance")
+            if amount_minor > int(balance):
+                raise FinanceError("settlement amount exceeds the open party balance")
+            stored_type, source_type = "payment", "manual_settlement"
+        else:
+            balance = connection.execute(
+                """SELECT COALESCE(SUM(CASE WHEN transaction_type='receivable' THEN amount_minor
+                                            WHEN transaction_type IN ('collection','refund') THEN -amount_minor
+                                            WHEN transaction_type='adjustment' AND source_type='sales_return_refund_settlement' THEN amount_minor
+                                            ELSE 0 END),0)
+                   FROM financial_transactions WHERE party_id=? AND currency_code=?""",
+                (party_id, currency_code.upper()),
+            ).fetchone()[0]
+            if int(balance) >= 0 or amount_minor > abs(int(balance)):
+                raise FinanceError("refund amount exceeds the customer's credit balance")
+            stored_type, source_type = "adjustment", "sales_return_refund_settlement"
 
         now = datetime.now(timezone.utc).isoformat()
         source_id = uuid.uuid4().hex
         cursor = connection.execute(
             """INSERT INTO financial_transactions(party_id,account_id,transaction_type,amount_minor,
                currency_code,source_type,source_id,description,occurred_at,created_at)
-               VALUES(?,?,?,?,?,'manual_settlement',?,?,?,?)""",
-            (party_id, account_id, transaction_type, amount_minor, currency_code.upper(),
-             source_id, description.strip(), occurred_on, now),
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (party_id, account_id, stored_type, amount_minor, currency_code.upper(),
+             source_type, source_id, description.strip(), occurred_on, now),
         )
         settlement_id = int(cursor.lastrowid)
         connection.execute(
