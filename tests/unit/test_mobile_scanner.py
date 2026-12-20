@@ -3,6 +3,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from app.infrastructure.mobile_scanner import MobileScannerServer
+from app.infrastructure.desktop_api import DesktopApi
 
 
 def test_mobile_scanner_session_serves_page_and_accepts_one_barcode():
@@ -36,3 +37,21 @@ def test_mobile_scanner_session_serves_page_and_accepts_one_barcode():
             assert exc.code == 410
     finally:
         scanner.stop()
+
+
+
+def test_desktop_api_starts_and_consumes_mobile_scan_session(tmp_path):
+    api = DesktopApi(tmp_path / "mobile-api.sqlite3")
+    api.mobile_scanner.advertised_host = "127.0.0.1"
+    session = api.start_mobile_scan_session()
+    assert session["ok"] is True
+    request = Request(
+        session["url"].replace("/scan/", "/api/scan/"),
+        data=json.dumps({"barcode": "6261234567890"}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urlopen(request, timeout=3) as response:
+        assert response.status == 200
+    result = api.poll_mobile_scan_session(session["token"])
+    assert result == {"ok": True, "status": "received", "barcode": "6261234567890"}
