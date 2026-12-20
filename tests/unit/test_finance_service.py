@@ -3,7 +3,7 @@ import sqlite3
 import pytest
 
 from app.application.services.documents_service import post_purchase, post_sale
-from app.application.services.finance_service import FinanceError, record_expense
+from app.application.services.finance_service import FinanceError, record_expense, record_settlement
 from app.infrastructure.database.migrations.runner import apply_migrations
 from app.infrastructure.desktop_api import DesktopApi
 
@@ -126,3 +126,50 @@ def test_walk_in_sale_collection_is_linked_to_selected_bank_account(db):
         (str(sale_id),),
     ).fetchone()
     assert (row["account_id"], row["transaction_type"], row["amount_minor"]) == (account_id, "collection", 600)
+
+
+
+def test_manual_settlements_reduce_party_balances_and_update_account(db):
+    path, connection, supplier, variant = db
+    now = "2026-12-20T00:00:00+00:00"
+    customer = connection.execute(
+        "INSERT INTO parties(party_type,display_name,created_at,updated_at) VALUES('customer','Buyer',?,?)",
+        (now, now),
+    ).lastrowid
+    connection.commit()
+    account_id = connection.execute(
+        "SELECT id FROM financial_accounts WHERE account_type='cash' AND is_active=1"
+    ).fetchone()[0]
+    post_purchase(connection, document_number="FIN-SET-P-1", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 1000}])
+    post_sale(connection, document_number="FIN-SET-S-1", document_date="2026-12-20",
+        currency_code="IRR", customer_id=customer, paid_minor=0,
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 1500}])
+    payment_id = record_settlement(connection, transaction_type="payment", party_id=supplier,
+        account_id=account_id, amount_minor=400, currency_code="IRR",
+        occurred_on="2026-12-20", description="Supplier partial payment")
+    collection_id = record_settlement(connection, transaction_type="collection", party_id=customer,
+        account_id=account_id, amount_minor=300, currency_code="IRR",
+        occurred_on="2026-12-20", description="Customer partial collection")
+    assert payment_id > 0 and collection_id > 0
+    supplier_balance = connection.execute(
+        "SELECT SUM(CASE WHEN transaction_type='payable' THEN amount_minor WHEN transaction_type IN ('payment','adjustment') THEN -amount_minor ELSE 0 END) FROM financial_transactions WHERE party_id=?",
+        (supplier,),
+    ).fetchone()[0]
+    customer_balance = connection.execute(
+        "SELECT SUM(CASE WHEN transaction_type='receivable' THEN amount_minor WHEN transaction_type IN ('collection','refund') THEN -amount_minor ELSE 0 END) FROM financial_transactions WHERE party_id=?",
+        (customer,),
+    ).fetchone()[0]
+    assert (supplier_balance, customer_balance) == (600, 1200)
+
+
+def test_manual_settlement_cannot_exceed_open_party_balance(db):
+    _, connection, supplier, _ = db
+    account_id = connection.execute(
+        "SELECT id FROM financial_accounts WHERE account_type='cash' AND is_active=1"
+    ).fetchone()[0]
+    with pytest.raises(FinanceError, match="exceeds"):
+        record_settlement(connection, transaction_type="payment", party_id=supplier,
+            account_id=account_id, amount_minor=1, currency_code="IRR",
+            occurred_on="2026-12-20", description="No payable")
