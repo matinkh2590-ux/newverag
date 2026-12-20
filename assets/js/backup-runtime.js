@@ -1,5 +1,5 @@
 (()=> {
- const section=document.getElementById('backup');if(!section)return;
+ const section=document.getElementById('backup');if(!section)return;const currencySection=document.getElementById('currency');if(currencySection){const currencyPanel=document.createElement('div');currencyPanel.className='rounded-md border p-gutter-lg flex flex-col gap-2';const currencyTitle=document.createElement('h2');currencyTitle.className='font-headline text-headline-sm';currencyTitle.textContent='واحد پول';const currencyText=document.createElement('p');currencyText.className='text-sm text-light-on-surface-variant';currencyText.textContent='واحد حسابداری ریال ایران (IRR) و واحد نمایش فعلی تومان است. تغییر واحد نمایش در نسخه فعلی پشتیبانی نمی‌شود.';currencyPanel.append(currencyTitle,currencyText);currencySection.replaceChildren(currencyPanel)}
  const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
  const panel=el('div','flex flex-col gap-4');
