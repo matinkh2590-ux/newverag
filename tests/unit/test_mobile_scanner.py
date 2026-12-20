@@ -29,9 +29,10 @@ def test_mobile_scanner_session_serves_page_and_accepts_one_barcode():
             "status": "received", "barcode": "626010420019"
         }
         assert scanner.poll(session["token"])["status"] == "invalid"
-        with urlopen(request, timeout=3) as response:
-            raise AssertionError("one-use token must reject a second submission")
-    except HTTPError as exc:
-        assert exc.code == 410
+        try:
+            with urlopen(request, timeout=3):
+                raise AssertionError("one-use token must reject a second submission")
+        except HTTPError as exc:
+            assert exc.code == 410
     finally:
         scanner.stop()
