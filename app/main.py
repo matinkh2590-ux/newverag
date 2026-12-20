@@ -16,7 +16,7 @@ def main() -> None:
         raise FileNotFoundError(f"UI entry point not found: {ENTRY_POINT}")
 
     api = DesktopApi()
-    webview.create_window(
+    window = webview.create_window(
         title="وراگ بیزینس",
         url=ENTRY_POINT.as_uri(),
         width=1440,
@@ -25,6 +25,7 @@ def main() -> None:
         text_select=True,
         js_api=api,
     )
+    api.set_window(window)
     try:
         webview.start()
     finally:
