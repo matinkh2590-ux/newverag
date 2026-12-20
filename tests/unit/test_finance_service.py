@@ -4,7 +4,6 @@ import pytest
 
 from app.application.services.documents_service import post_purchase, post_sale
 from app.application.services.finance_service import FinanceError, record_expense
-from app.application.services.documents_service import post_purchase
 from app.infrastructure.database.migrations.runner import apply_migrations
 from app.infrastructure.desktop_api import DesktopApi
 
