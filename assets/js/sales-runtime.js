@@ -23,7 +23,7 @@
  if(table){const hr=table.querySelector('thead tr');const labels=['کالا و تنوع','بارکد','تعداد','قیمت واحد','تخفیف','جمع ردیف','عملیات'];while(hr.children.length<labels.length)hr.appendChild(el('th','px-3 py-3 text-sm',''));Array.from(hr.children).forEach((h,i)=>h.textContent=labels[i]);}
  const aside=main.querySelector('aside');
  const customer=aside?aside.querySelector('select'):null;if(customer)customer.id='vr-sale-customer';
- const accountLabel=aside?Array.from(aside.querySelectorAll('label')).find(x=>(x.textContent||'').includes('حساب دریافت')):null;if(accountLabel)accountLabel.hidden=true;
+ const accountLabel=aside?Array.from(aside.querySelectorAll('label')).find(x=>(x.textContent||'').includes('حساب دریافت')):null;const accountSelect=accountLabel?accountLabel.querySelector('select'):null;
  const submit=aside?Array.from(aside.querySelectorAll('button')).find(b=>(b.textContent||'').includes('تأیید و ثبت فروش')):null;
  if(submit)submit.id='vr-sale-submit';
  const summaries=aside?aside.querySelectorAll('div.flex.items-center.justify-between span.tabular-nums'):null;
@@ -48,9 +48,10 @@
   if(customer&&customer.value==='')pay.value=String(total);else if(!pay.dataset.touched)pay.value='0';
  };
  const init=async()=>{try{
-  const api=await apiReady(),results=await Promise.all([api.get_variants(),api.get_customers()]);
-  if(!results[0].ok||!results[1].ok)throw Error(results[0].error||results[1].error||'دریافت اطلاعات ناموفق بود');
+  const api=await apiReady(),results=await Promise.all([api.get_variants(),api.get_customers(),api.get_accounts()]);
+  if(!results[0].ok||!results[1].ok||!results[2].ok)throw Error(results[0].error||results[1].error||results[2].error||'دریافت اطلاعات ناموفق بود');
   state.variants=results[0].items;state.customers=results[1].items;
+  if(accountSelect){accountSelect.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor));o.value=x.id;accountSelect.appendChild(o)})}
   variant.replaceChildren();state.variants.forEach(v=>{const o=el('option','',v.product_name+' — '+v.variant_title+' | موجودی '+(v.quantity_micros/1000000));o.value=v.variant_id;variant.appendChild(o)});
   if(customer){customer.replaceChildren();const walk=el('option','','مشتری گذری / نقدی');walk.value='';customer.appendChild(walk);state.customers.forEach(x=>{const o=el('option','',x.display_name+(x.phone?' — '+x.phone:''));o.value=x.id;customer.appendChild(o)});customer.onchange=()=>{pay.dataset.touched='';render()}}
   const setVariant=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v)price.value=String(Math.round(v.sale_price_minor/10))};
@@ -63,7 +64,7 @@
    const total=state.lines.reduce((s,l)=>s+l.qty*l.price-l.discount,0),paid=Number(pay.value||0);
    if(paid<0||paid>total){status.textContent='مبلغ دریافتی باید بین صفر و جمع فاکتور باشد.';return}
    const customerId=customer&&customer.value?Number(customer.value):null;
-   const d=new Date();const payload={document_number:'SAL-'+d.getFullYear()+'-'+String(d.getTime()).slice(-6),document_date:d.toISOString().slice(0,10),currency_code:'IRR',customer_id:customerId,paid_minor:toman(paid),lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_price_minor:toman(l.price),discount_minor:toman(l.discount)}))};
+   const d=new Date();const payload={document_number:'SAL-'+d.getFullYear()+'-'+String(d.getTime()).slice(-6),document_date:d.toISOString().slice(0,10),currency_code:'IRR',customer_id:customerId,paid_minor:toman(paid),account_id:paid>0&&accountSelect?Number(accountSelect.value):null,lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_price_minor:toman(l.price),discount_minor:toman(l.discount)}))};
    submit.disabled=true;try{const r=await api.post_sale(payload);if(!r.ok)throw Error(r.error);status.textContent='فروش با موفقیت ثبت شد. شناسه فاکتور: '+r.document_id;status.className='text-sm text-success';state.lines=[];render()}catch(err){status.textContent=err.message||'ثبت فروش ناموفق بود';status.className='text-sm text-light-error'}finally{submit.disabled=false}
   };
   render();
