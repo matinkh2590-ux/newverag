@@ -3,6 +3,7 @@ import sqlite3
 import pytest
 
 from app.application.services.documents_service import post_purchase, post_sale
+from app.application.services.returns_service import post_sales_return
 from app.application.services.finance_service import FinanceError, record_expense, record_settlement
 from app.infrastructure.database.migrations.runner import apply_migrations
 from app.infrastructure.desktop_api import DesktopApi
@@ -173,3 +174,41 @@ def test_manual_settlement_cannot_exceed_open_party_balance(db):
         record_settlement(connection, transaction_type="payment", party_id=supplier,
             account_id=account_id, amount_minor=1, currency_code="IRR",
             occurred_on="2026-12-20", description="No payable")
+
+
+
+def test_customer_credit_from_sales_return_can_be_refunded_to_account(db):
+    path, connection, supplier, variant = db
+    now = "2026-12-20T00:00:00+00:00"
+    customer = connection.execute(
+        "INSERT INTO parties(party_type,display_name,created_at,updated_at) VALUES('customer','Refund Buyer',?,?)",
+        (now, now),
+    ).lastrowid
+    connection.commit()
+    account_id = connection.execute(
+        "SELECT id FROM financial_accounts WHERE account_type='cash' AND is_active=1"
+    ).fetchone()[0]
+    post_purchase(connection, document_number="FIN-REF-P-1", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 500}])
+    sale_id = post_sale(connection, document_number="FIN-REF-S-1",
+        document_date="2026-12-20", currency_code="IRR", customer_id=customer,
+        paid_minor=1000, account_id=account_id,
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 1000}])
+    line_id = connection.execute("SELECT id FROM sales_lines WHERE sale_id=?", (sale_id,)).fetchone()[0]
+    post_sales_return(connection, sale_id=sale_id, document_number="FIN-REF-SR-1",
+        document_date="2026-12-20",
+        lines=[{"sales_line_id": line_id, "quantity_micros": 1_000_000, "restockable": True}])
+    settlement_id = record_settlement(connection, transaction_type="refund", party_id=customer,
+        account_id=account_id, amount_minor=1000, currency_code="IRR",
+        occurred_on="2026-12-20", description="Customer cash refund")
+    assert settlement_id > 0
+    balance = connection.execute(
+        "SELECT SUM(CASE WHEN transaction_type='receivable' THEN amount_minor WHEN transaction_type IN ('collection','refund') THEN -amount_minor WHEN transaction_type='adjustment' AND source_type='sales_return_refund_settlement' THEN amount_minor ELSE 0 END) FROM financial_transactions WHERE party_id=?",
+        (customer,),
+    ).fetchone()[0]
+    account_balance = connection.execute(
+        "SELECT opening_balance_minor+COALESCE(SUM(CASE WHEN transaction_type='collection' THEN amount_minor WHEN transaction_type IN ('payment','expense','refund') THEN -amount_minor WHEN transaction_type='adjustment' AND source_type='sales_return_refund_settlement' THEN -amount_minor ELSE 0 END),0) FROM financial_accounts a LEFT JOIN financial_transactions f ON f.account_id=a.id WHERE a.id=? GROUP BY a.id",
+        (account_id,),
+    ).fetchone()[0]
+    assert (balance, account_balance) == (0, 0)
