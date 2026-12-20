@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.application.services.documents_service import DocumentError, post_purchase, post_sale
+from app.application.services.returns_service import ReturnError, post_purchase_return, post_sales_return
 from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
 
@@ -166,6 +167,61 @@ class DesktopApi:
                               p.display_name AS customer_name
                        FROM sales_documents d LEFT JOIN parties p ON p.id=d.customer_id
                        ORDER BY d.id DESC LIMIT ?""", (limit,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+
+    def post_purchase_return(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(ReturnError("purchase return payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                return_id = post_purchase_return(
+                    connection,
+                    purchase_id=payload.get("purchase_id"),
+                    document_number=payload.get("document_number"),
+                    document_date=payload.get("document_date"),
+                    lines=payload.get("lines", []),
+                    notes=payload.get("notes", ""),
+                )
+                return {"ok": True, "return_id": return_id}
+        except (ReturnError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def post_sales_return(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(ReturnError("sales return payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                return_id = post_sales_return(
+                    connection,
+                    sale_id=payload.get("sale_id"),
+                    document_number=payload.get("document_number"),
+                    document_date=payload.get("document_date"),
+                    lines=payload.get("lines", []),
+                    notes=payload.get("notes", ""),
+                )
+                return {"ok": True, "return_id": return_id}
+        except (ReturnError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def get_party_balances(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT p.id,p.display_name,p.party_type,
+                       COALESCE(SUM(CASE WHEN f.transaction_type='payable' THEN f.amount_minor
+                                         WHEN f.transaction_type='payment' THEN -f.amount_minor
+                                         WHEN f.transaction_type='adjustment' AND f.source_type='purchase_return' THEN -f.amount_minor
+                                         ELSE 0 END),0) AS supplier_balance_minor,
+                       COALESCE(SUM(CASE WHEN f.transaction_type='receivable' THEN f.amount_minor
+                                         WHEN f.transaction_type='collection' THEN -f.amount_minor
+                                         WHEN f.transaction_type='refund' AND f.source_type='sales_return' THEN -f.amount_minor
+                                         ELSE 0 END),0) AS customer_balance_minor
+                       FROM parties p LEFT JOIN financial_transactions f ON f.party_id=p.id
+                       WHERE p.is_active=1 GROUP BY p.id ORDER BY p.display_name,p.id"""
                 ).fetchall()
                 return {"ok": True, "items": [dict(row) for row in rows]}
         except sqlite3.Error as exc:
