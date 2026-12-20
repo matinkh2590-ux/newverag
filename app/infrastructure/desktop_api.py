@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +36,7 @@ class DesktopApi:
 
     def get_suppliers(self) -> dict[str, Any]:
         try:
-            with self._open() as connection:
+            with closing(self._open()) as connection:
                 rows = connection.execute(
                     """SELECT id, display_name, phone FROM parties
                        WHERE is_active=1 AND party_type IN ('supplier','both')
@@ -76,6 +77,7 @@ class DesktopApi:
                     lines=payload.get("lines", []),
                     shared_expenses=payload.get("shared_expenses", []),
                     notes=payload.get("notes", ""),
+                    paid_minor=payload.get("paid_minor", 0),
                 )
                 return {"ok": True, "document_id": document_id}
         except (DocumentError, sqlite3.Error, TypeError, AttributeError) as exc:
@@ -94,9 +96,79 @@ class DesktopApi:
                     lines=payload.get("lines", []),
                     customer_id=payload.get("customer_id"),
                     notes=payload.get("notes", ""),
+                    paid_minor=payload.get("paid_minor"),
                 )
                 return {"ok": True, "document_id": document_id}
         except (DocumentError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def get_customers(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT id, display_name, phone FROM parties
+                       WHERE is_active=1 AND party_type IN ('customer','both')
+                       ORDER BY display_name, id"""
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def get_variant_by_barcode(self, barcode: str) -> dict[str, Any]:
+        if not isinstance(barcode, str) or not barcode.strip():
+            return self._error(DocumentError("barcode is required"))
+        try:
+            with closing(self._open()) as connection:
+                row = connection.execute(
+                    """SELECT v.id AS variant_id, v.product_id, p.name AS product_name,
+                              v.title AS variant_title, v.variant_code, b.barcode,
+                              v.purchase_price_minor, v.sale_price_minor,
+                              COALESCE(s.quantity_micros,0) AS quantity_micros,
+                              COALESCE(s.inventory_value_minor,0) AS inventory_value_minor
+                       FROM barcode_registry b
+                       JOIN product_variants v ON v.id=b.variant_id
+                       JOIN products p ON p.id=v.product_id
+                       LEFT JOIN variant_inventory_valuation s ON s.variant_id=v.id
+                       WHERE b.barcode=? AND b.retired_at IS NULL
+                         AND v.is_active=1 AND p.is_active=1""",
+                    (barcode.strip(),),
+                ).fetchone()
+                if row is None:
+                    return self._error(DocumentError("active barcode not found"))
+                return {"ok": True, "item": dict(row)}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def get_purchase_history(self, limit: int = 100) -> dict[str, Any]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            return self._error(DocumentError("limit must be between 1 and 500"))
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT d.id, d.document_number, d.document_date, d.currency_code,
+                              d.subtotal_minor, d.discount_minor, d.extra_cost_minor, d.total_minor,
+                              p.display_name AS supplier_name
+                       FROM purchase_documents d JOIN parties p ON p.id=d.supplier_id
+                       ORDER BY d.id DESC LIMIT ?""", (limit,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def get_sales_history(self, limit: int = 100) -> dict[str, Any]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            return self._error(DocumentError("limit must be between 1 and 500"))
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT d.id, d.document_number, d.document_date, d.currency_code,
+                              d.subtotal_minor, d.discount_minor, d.total_minor,
+                              p.display_name AS customer_name
+                       FROM sales_documents d LEFT JOIN parties p ON p.id=d.customer_id
+                       ORDER BY d.id DESC LIMIT ?""", (limit,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
             return self._error(exc)
 
     def get_inventory_valuation(self, variant_id: int) -> dict[str, Any]:
