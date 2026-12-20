@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
 from datetime import date, datetime, timezone
@@ -49,7 +50,7 @@ def record_expense(
             connection.execute(
                 """INSERT INTO audit_log(event_type,entity_type,entity_id,event_payload,created_at)
                    VALUES('expense_recorded','financial_transaction',?,?,?)""",
-                (str(expense_id), description.strip(), now),
+                (str(expense_id), json.dumps({"description": description.strip()}, ensure_ascii=False), now),
             )
         return expense_id
     except sqlite3.IntegrityError as exc:
