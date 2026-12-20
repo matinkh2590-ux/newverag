@@ -328,6 +328,20 @@ class DesktopApi:
         except sqlite3.Error as exc:
             return self._error(exc)
 
+
+    def get_database_info(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+                version = connection.execute(
+                    "SELECT COALESCE(MAX(version),0) FROM schema_migrations"
+                ).fetchone()[0]
+            size = self.database_path.stat().st_size if self.database_path.exists() else 0
+            return {"ok": True, "path": str(self.database_path), "size_bytes": size,
+                    "integrity": integrity, "schema_version": int(version)}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
     def get_backup_history(self) -> dict[str, Any]:
         try:
             directory = self.database_path.parent / "Backups"
