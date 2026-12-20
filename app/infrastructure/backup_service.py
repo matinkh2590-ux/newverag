@@ -82,6 +82,8 @@ def restore_backup(database_path: str | Path, backup_path: str | Path) -> None:
     finally:
         target.close()
         source.close()
+    for suffix in ("-wal", "-shm"):
+        Path(str(temp_path) + suffix).unlink(missing_ok=True)
 
     current = sqlite3.connect(current_path)
     try:
