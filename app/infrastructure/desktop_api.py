@@ -351,6 +351,8 @@ class DesktopApi:
     ) -> dict[str, Any]:
         try:
             from datetime import date
+            if not isinstance(start_date, str) or not isinstance(end_date, str):
+                raise DocumentError("start_date and end_date must use YYYY-MM-DD format")
             date.fromisoformat(start_date)
             date.fromisoformat(end_date)
             if start_date > end_date:
