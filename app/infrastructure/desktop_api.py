@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from app.application.services.documents_service import DocumentError, post_purchase, post_sale
+from app.application.services.catalog_service import CatalogError, create_product_bundle, create_variant, update_product, update_variant, assign_barcode, retire_barcode
+from app.application.services.party_service import PartyError, create_party, update_party
 from app.application.services.returns_service import ReturnError, post_purchase_return, post_sales_return
 from app.application.services.finance_service import FinanceError, create_financial_account, record_expense, record_settlement
 from app.infrastructure.database.connection import connect
@@ -35,6 +37,176 @@ class DesktopApi:
     @staticmethod
     def _error(exc: Exception) -> dict[str, Any]:
         return {"ok": False, "error": str(exc)}
+
+
+    def get_categories(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT c.id,c.name,c.parent_id,p.name AS parent_name
+                       FROM product_categories c LEFT JOIN product_categories p ON p.id=c.parent_id
+                       WHERE c.is_active=1 ORDER BY c.name,c.id"""
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def get_products(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT p.id AS product_id,p.name AS product_name,p.sku,p.description,
+                              p.category_id,c.name AS category_name,p.is_active AS product_active,
+                              v.id AS variant_id,v.title AS variant_title,v.variant_code,
+                              v.attributes_json,v.purchase_price_minor,v.sale_price_minor,
+                              v.is_active AS variant_active,
+                              COALESCE((SELECT SUM(sm.quantity_delta_micros) FROM stock_movements sm
+                                        WHERE sm.variant_id=v.id),0) AS quantity_micros,
+                              (SELECT GROUP_CONCAT(b.barcode, ', ') FROM barcode_registry b
+                               WHERE b.variant_id=v.id AND b.retired_at IS NULL) AS barcodes
+                       FROM products p LEFT JOIN product_categories c ON c.id=p.category_id
+                       LEFT JOIN product_variants v ON v.product_id=p.id
+                       ORDER BY p.name,p.id,v.id"""
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def create_product(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(CatalogError("product payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                product_id, variant_id, barcode_id = create_product_bundle(
+                    connection, name=payload.get("name"), sku=payload.get("sku"),
+                    category_id=payload.get("category_id"), description=payload.get("description", ""),
+                    variant_title=payload.get("variant_title", "اصلی"),
+                    variant_code=payload.get("variant_code"), attributes=payload.get("attributes"),
+                    purchase_price_minor=payload.get("purchase_price_minor", 0),
+                    sale_price_minor=payload.get("sale_price_minor", 0),
+                    barcode=payload.get("barcode"), symbology=payload.get("symbology", "EAN13"),
+                )
+                return {"ok": True, "product_id": product_id, "variant_id": variant_id, "barcode_id": barcode_id}
+        except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def create_product_category(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(CatalogError("category payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                from app.application.services.catalog_service import create_category
+                category_id = create_category(connection, name=payload.get("name"), parent_id=payload.get("parent_id"))
+                return {"ok": True, "category_id": category_id}
+        except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def update_product(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(CatalogError("product payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                update_product(connection, payload.get("product_id"),
+                    name=payload.get("name"), sku=payload.get("sku"),
+                    category_id=payload.get("category_id"), description=payload.get("description", ""),
+                    is_active=payload.get("is_active", True))
+                return {"ok": True}
+        except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def create_variant(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(CatalogError("variant payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                variant_id = create_variant(connection, payload.get("product_id"),
+                    title=payload.get("title", ""), variant_code=payload.get("variant_code"),
+                    attributes=payload.get("attributes"),
+                    purchase_price_minor=payload.get("purchase_price_minor", 0),
+                    sale_price_minor=payload.get("sale_price_minor", 0))
+                return {"ok": True, "variant_id": variant_id}
+        except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def update_variant(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(CatalogError("variant payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                update_variant(connection, payload.get("variant_id"),
+                    title=payload.get("title"), variant_code=payload.get("variant_code"),
+                    attributes=payload.get("attributes"),
+                    purchase_price_minor=payload.get("purchase_price_minor", 0),
+                    sale_price_minor=payload.get("sale_price_minor", 0),
+                    is_active=payload.get("is_active", True))
+                return {"ok": True}
+        except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def assign_barcode(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(CatalogError("barcode payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                barcode_id = assign_barcode(connection, payload.get("variant_id"),
+                    payload.get("barcode"), symbology=payload.get("symbology", "EAN13"))
+                return {"ok": True, "barcode_id": barcode_id}
+        except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def retire_barcode(self, barcode_id: int) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                retire_barcode(connection, barcode_id)
+                return {"ok": True}
+        except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def get_parties(self, party_type: str = "all") -> dict[str, Any]:
+        if party_type not in {"all", "customer", "supplier", "both"}:
+            return self._error(PartyError("party_type must be all, customer, supplier, or both"))
+        try:
+            with closing(self._open()) as connection:
+                if party_type == "all":
+                    rows = connection.execute(
+                        "SELECT id,party_type,display_name,phone,email,address,notes,is_active FROM parties ORDER BY display_name,id"
+                    ).fetchall()
+                else:
+                    rows = connection.execute(
+                        """SELECT id,party_type,display_name,phone,email,address,notes,is_active
+                           FROM parties WHERE party_type IN (?, 'both') ORDER BY display_name,id""",
+                        (party_type,),
+                    ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def create_party(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(PartyError("party payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                party_id = create_party(connection, party_type=payload.get("party_type"),
+                    display_name=payload.get("display_name"), phone=payload.get("phone"),
+                    email=payload.get("email"), address=payload.get("address"),
+                    notes=payload.get("notes", ""))
+                return {"ok": True, "party_id": party_id}
+        except (PartyError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def update_party(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(PartyError("party payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                update_party(connection, payload.get("party_id"),
+                    party_type=payload.get("party_type"), display_name=payload.get("display_name"),
+                    phone=payload.get("phone"), email=payload.get("email"),
+                    address=payload.get("address"), notes=payload.get("notes", ""),
+                    is_active=payload.get("is_active", True))
+                return {"ok": True}
+        except (PartyError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
 
     def get_suppliers(self) -> dict[str, Any]:
         try:
