@@ -1,0 +1,34 @@
+name: Stage 3 local UI asset build
+on:
+  push:
+    branches: [stage3-development]
+    paths:
+      - "screens/**/*.html"
+      - "assets/js/**/*.js"
+      - "assets/css/input.css"
+      - "tailwind.config.cjs"
+      - "package.json"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-local-css:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stage3-development
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build:css
+      - name: Commit generated local CSS
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/css/app.css
+          if ! git diff --cached --quiet; then
+            git commit -m "Build local offline UI stylesheet"
+            git push origin HEAD:stage3-development
+          fi
