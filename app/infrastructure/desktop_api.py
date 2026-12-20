@@ -347,6 +347,7 @@ class DesktopApi:
                        COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_minor ELSE 0 END),0) AS expenses_minor,
                        COALESCE(SUM(CASE WHEN transaction_type='collection' THEN amount_minor ELSE 0 END),0) AS collections_minor,
                        COALESCE(SUM(CASE WHEN transaction_type='payment' THEN amount_minor ELSE 0 END),0) AS payments_minor,
+                       COALESCE(SUM(CASE WHEN transaction_type='refund' AND account_id IS NOT NULL THEN amount_minor ELSE 0 END),0) AS cash_refunds_minor,
                        COALESCE(SUM(CASE WHEN transaction_type='payable' THEN amount_minor ELSE 0 END),0) AS payables_minor,
                        COALESCE(SUM(CASE WHEN transaction_type='receivable' THEN amount_minor ELSE 0 END),0) AS receivables_minor,
                        COALESCE(SUM(CASE WHEN transaction_type='adjustment' AND source_type='purchase_return' THEN amount_minor ELSE 0 END),0) AS purchase_credits_minor
@@ -383,7 +384,7 @@ class DesktopApi:
                 data["net_revenue_minor"] = int(data["income_minor"]) - int(data["refunds_minor"])
                 data["net_profit_minor"] = data["net_revenue_minor"] - data["cogs_minor"] - int(data["expenses_minor"]) - int(variance)
                 data["cash_in_minor"] = int(data["collections_minor"])
-                data["cash_out_minor"] = int(data["payments_minor"]) + int(data["refunds_minor"]) + int(data["expenses_minor"])
+                data["cash_out_minor"] = int(data["payments_minor"]) + int(data["cash_refunds_minor"]) + int(data["expenses_minor"])
                 data["open_payables_minor"] = int(data["payables_minor"]) - int(data["payments_minor"]) - int(data["purchase_credits_minor"])
                 data["open_receivables_minor"] = int(data["receivables_minor"]) - int(data["collections_minor"]) - int(data["refunds_minor"])
                 data["inventory_value_minor"] = int(inventory)
