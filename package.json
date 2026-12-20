@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"test:uiux":"node tests/uiux-smoke.mjs"},"devDependencies":{"playwright":"^1.51.0"}}
