@@ -13,6 +13,7 @@ from app.application.services.returns_service import ReturnError, post_purchase_
 from app.application.services.finance_service import FinanceError, create_financial_account, record_expense, record_settlement
 from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
+from app.infrastructure.mobile_scanner import MobileScannerError, MobileScannerServer
 
 
 def default_database_path() -> Path:
@@ -29,6 +30,7 @@ class DesktopApi:
 
     def __init__(self, database_path: str | Path | None = None) -> None:
         self.database_path = Path(database_path) if database_path else default_database_path()
+        self.mobile_scanner = MobileScannerServer()
 
     def _open(self) -> sqlite3.Connection:
         connection = connect(self.database_path)
@@ -230,6 +232,29 @@ class DesktopApi:
                     is_active=payload.get("is_active", True))
                 return {"ok": True}
         except (PartyError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+
+    def start_mobile_scan_session(self) -> dict[str, Any]:
+        try:
+            return {"ok": True, **self.mobile_scanner.start_session(ttl_seconds=180)}
+        except (MobileScannerError, OSError) as exc:
+            return self._error(exc)
+
+    def poll_mobile_scan_session(self, token: str) -> dict[str, Any]:
+        try:
+            result = self.mobile_scanner.poll(token)
+            if result.get("status") in {"received", "expired"}:
+                self.mobile_scanner.stop()
+            return {"ok": True, **result}
+        except MobileScannerError as exc:
+            return self._error(exc)
+
+    def stop_mobile_scan_session(self) -> dict[str, Any]:
+        try:
+            self.mobile_scanner.stop()
+            return {"ok": True}
+        except OSError as exc:
             return self._error(exc)
 
     def get_suppliers(self) -> dict[str, Any]:
