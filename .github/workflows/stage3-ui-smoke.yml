@@ -26,6 +26,7 @@ jobs:
           node --check assets/js/catalog-runtime.js
           node --check assets/js/parties-runtime.js
           node --check assets/js/dashboard-runtime.js
+          node --check assets/js/backup-runtime.js
           node --check assets/js/mobile-scanner.js
           node --check assets/js/reports-runtime.js
           node --check assets/js/dashboard-runtime.js
