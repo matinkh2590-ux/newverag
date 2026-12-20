@@ -309,6 +309,21 @@ class DesktopApi:
         except (FinanceError, sqlite3.Error, TypeError, AttributeError) as exc:
             return self._error(exc)
 
+
+    def get_expense_history(self, limit: int = 100) -> dict[str, Any]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            return self._error(DocumentError("limit must be between 1 and 500"))
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT id,amount_minor,currency_code,description,occurred_at
+                       FROM financial_transactions WHERE transaction_type='expense'
+                       ORDER BY id DESC LIMIT ?""", (limit,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
     def get_financial_summary(
         self, start_date: str = "0001-01-01", end_date: str = "9999-12-31",
         currency_code: str = "IRR",
