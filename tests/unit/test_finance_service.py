@@ -212,3 +212,42 @@ def test_customer_credit_from_sales_return_can_be_refunded_to_account(db):
         (account_id,),
     ).fetchone()[0]
     assert (balance, account_balance) == (0, 0)
+
+
+
+def test_reports_and_dashboard_reflect_sales_returns_costs_and_inventory(db):
+    path, connection, supplier, variant = db
+    now = "2026-12-20T00:00:00+00:00"
+    customer = connection.execute(
+        "INSERT INTO parties(party_type,display_name,created_at,updated_at) VALUES('customer','Report Buyer',?,?)",
+        (now, now),
+    ).lastrowid
+    connection.commit()
+    post_purchase(connection, document_number="REP-P-1", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 2_000_000, "unit_cost_minor": 1000}])
+    sale_id = post_sale(connection, document_number="REP-S-1", document_date="2026-12-20",
+        currency_code="IRR", customer_id=customer, paid_minor=1500,
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 1500}])
+    line_id = connection.execute("SELECT id FROM sales_lines WHERE sale_id=?", (sale_id,)).fetchone()[0]
+    from app.application.services.returns_service import post_sales_return
+    post_sales_return(connection, sale_id=sale_id, document_number="REP-SR-1",
+        document_date="2026-12-20",
+        lines=[{"sales_line_id": line_id, "quantity_micros": 500_000, "restockable": True}])
+    record_expense(connection, amount_minor=100, currency_code="IRR",
+        occurred_on="2026-12-20", description="Shop electricity")
+    connection.close()
+
+    api = DesktopApi(path)
+    report = api.get_reports("2026-12-01", "2026-12-31")
+    assert report["ok"] is True
+    assert report["sales"]["net_sales_minor"] == 750
+    assert report["sales"]["cogs_minor"] == 500
+    assert report["sales"]["gross_profit_minor"] == 250
+    assert report["financial"]["net_profit_minor"] == 150
+    inventory = api.get_inventory_report()
+    assert inventory["summary"]["quantity_micros"] == 1_500_000
+    assert inventory["summary"]["inventory_value_minor"] == 1500
+    dashboard = api.get_dashboard_summary("2026-12-20")
+    assert dashboard["sales_count"] == 1
+    assert dashboard["purchase_count"] == 1
