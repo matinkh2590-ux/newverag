@@ -11,8 +11,8 @@
  const top=el('div','grid grid-cols-1 md:grid-cols-3 gap-3');
  const number=el('input','rounded border px-3 py-2');number.placeholder='شماره فاکتور';number.id='vr-purchase-number';
  const date=el('input','rounded border px-3 py-2');date.type='date';date.id='vr-purchase-date';
- const supplier=section.querySelector('select');supplier.id='vr-purchase-supplier';
- top.append(number,date,supplier);panel.appendChild(top);
+ const supplier=section.querySelector('select');supplier.id='vr-purchase-supplier';const oldSupplierLabel=supplier.closest('label');if(oldSupplierLabel)oldSupplierLabel.hidden=true;const supplierLabel=el('label','flex flex-col gap-1');supplierLabel.append(el('span','text-sm','تأمین‌کننده'),supplier);
+ top.append(number,date,supplierLabel);panel.appendChild(top);
  const lineForm=el('div','grid grid-cols-1 md:grid-cols-6 gap-2 items-end');
  const variant=el('select','rounded border px-3 py-2');variant.id='vr-purchase-variant';
  const qty=el('input','rounded border px-3 py-2');qty.type='number';qty.min='0.001';qty.step='0.001';qty.value='1';
@@ -58,7 +58,7 @@
   state.variants=results[1].items;
   supplier.replaceChildren();results[0].items.forEach(x=>{const o=el('option','',x.display_name);o.value=x.id;supplier.appendChild(o)});
   variant.replaceChildren();state.variants.forEach(x=>{const o=el('option','',x.product_name+' — '+x.variant_title);o.value=x.variant_id;variant.appendChild(o)});
-  const d=new Date();date.value=d.toISOString().slice(0,10);number.value='PUR-'+d.getFullYear()+'-'+String(d.getTime()).slice(-6);
+  const d=new Date();date.value=d.toISOString().slice(0,10);number.value='PUR-'+d.getFullYear()+'-'+String(d.getTime()).slice(-6);const setPurchasePrice=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v)price.value=String(Math.round(v.purchase_price_minor/10))};variant.onchange=setPurchasePrice;setPurchasePrice();
   add.onclick=()=>{const l={variant_id:Number(variant.value),qty:Number(qty.value),price:Number(price.value),discount:Number(discount.value||0),specific:Number(specific.value||0)};
    if(!l.variant_id||l.qty<=0||l.price<0||l.discount<0||l.specific<0){status.textContent='مقادیر ردیف خرید معتبر نیست.';return}
    state.lines.push(l);refresh();status.textContent=''};
