@@ -4,6 +4,7 @@ import pytest
 
 from app.application.services.documents_service import post_purchase, post_sale
 from app.application.services.finance_service import FinanceError, record_expense
+from app.application.services.documents_service import post_purchase
 from app.infrastructure.database.migrations.runner import apply_migrations
 from app.infrastructure.desktop_api import DesktopApi
 
@@ -63,3 +64,46 @@ def test_expense_requires_positive_amount_and_description(db):
     with pytest.raises(FinanceError, match="description"):
         record_expense(connection, amount_minor=10, currency_code="IRR",
             occurred_on="2026-12-20", description=" ")
+
+
+
+def test_financial_account_balance_tracks_opening_cash_and_expenses(db):
+    path, connection, _, _ = db
+    connection.close()
+    api = DesktopApi(path)
+    created = api.create_account({
+        "account_name": "Bank Test",
+        "account_type": "bank",
+        "currency_code": "IRR",
+        "opening_balance_minor": 5000,
+    })
+    assert created["ok"] is True
+    expense = api.post_expense({
+        "amount_minor": 500,
+        "currency_code": "IRR",
+        "occurred_on": "2026-12-20",
+        "description": "Bank fee",
+        "account_id": created["account_id"],
+    })
+    assert expense["ok"] is True
+    accounts = api.get_accounts()
+    bank = next(x for x in accounts["items"] if x["id"] == created["account_id"])
+    assert bank["balance_minor"] == 4500
+
+
+def test_purchase_payment_is_posted_to_selected_account(db):
+    path, connection, supplier, variant = db
+    account_id = connection.execute(
+        "SELECT id FROM financial_accounts WHERE account_type='cash' AND is_active=1"
+    ).fetchone()[0]
+    purchase_id = post_purchase(
+        connection, document_number="FIN-ACCOUNT-P-1", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 1000}],
+        paid_minor=300, account_id=account_id,
+    )
+    row = connection.execute(
+        "SELECT account_id,transaction_type,amount_minor FROM financial_transactions WHERE source_type='purchase_payment' AND source_id=?",
+        (str(purchase_id),),
+    ).fetchone()
+    assert (row["account_id"], row["transaction_type"], row["amount_minor"]) == (account_id, "payment", 300)
