@@ -136,6 +136,8 @@ def post_sales_return(
             prepared.append((line_id, int(original["variant_id"]), quantity, refund, restockable, cogs))
             refund_total += refund
 
+        if len({item[0] for item in prepared}) != len(prepared):
+            raise ReturnError("duplicate sales_line_id in return")
         cursor = connection.execute(
             """INSERT INTO sales_returns(sale_id,document_number,document_date,customer_id,
                refund_total_minor,notes,created_at) VALUES(?,?,?,?,?,?,?)""",
@@ -240,6 +242,8 @@ def post_purchase_return(
             prepared.append((line_id, int(original["variant_id"]), quantity, credit))
             credit_total += credit
 
+        if len({item[0] for item in prepared}) != len(prepared):
+            raise ReturnError("duplicate purchase_line_id in return")
         cursor = connection.execute(
             """INSERT INTO purchase_returns(purchase_id,document_number,document_date,supplier_id,
                total_credit_minor,notes,created_at) VALUES(?,?,?,?,?,?,?)""",
