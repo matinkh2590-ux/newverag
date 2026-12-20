@@ -2,7 +2,7 @@
  const section=document.getElementById('tab-purchase-return');if(!section)return;
  const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
- const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round(n||0))+' ریال';
+ const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round((n||0)/10))+' تومان';
  const card=el('div','rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
  card.appendChild(el('h2','font-headline text-headline-sm','ثبت مرجوعی خرید به تأمین‌کننده'));
  const grid=el('div','grid grid-cols-1 md:grid-cols-3 gap-3');
