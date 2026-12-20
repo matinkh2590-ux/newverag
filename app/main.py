@@ -4,6 +4,8 @@ from pathlib import Path
 
 import webview
 
+from app.infrastructure.desktop_api import DesktopApi
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 ENTRY_POINT = PROJECT_ROOT / "index.html"
@@ -13,6 +15,7 @@ def main() -> None:
     if not ENTRY_POINT.is_file():
         raise FileNotFoundError(f"UI entry point not found: {ENTRY_POINT}")
 
+    api = DesktopApi()
     webview.create_window(
         title="وراگ بیزینس",
         url=ENTRY_POINT.as_uri(),
@@ -20,6 +23,7 @@ def main() -> None:
         height=920,
         min_size=(1024, 700),
         text_select=True,
+        js_api=api,
     )
     webview.start()
 
