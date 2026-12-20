@@ -207,6 +207,57 @@ class DesktopApi:
         except (ReturnError, sqlite3.Error, TypeError, AttributeError) as exc:
             return self._error(exc)
 
+
+    def get_purchase_returnable_lines(self, purchase_id: int) -> dict[str, Any]:
+        if isinstance(purchase_id, bool) or not isinstance(purchase_id, int) or purchase_id < 1:
+            return self._error(DocumentError("purchase_id must be a positive integer"))
+        try:
+            with closing(self._open()) as connection:
+                document = connection.execute(
+                    "SELECT id FROM purchase_documents WHERE id=? AND status='posted'", (purchase_id,)
+                ).fetchone()
+                if document is None:
+                    raise DocumentError("posted purchase not found")
+                rows = connection.execute(
+                    """SELECT pl.id AS purchase_line_id,pl.variant_id,p.name AS product_name,
+                              v.title AS variant_title,pl.quantity_micros,
+                              COALESCE(SUM(prl.quantity_micros),0) AS returned_quantity_micros,
+                              pl.quantity_micros-COALESCE(SUM(prl.quantity_micros),0) AS available_quantity_micros,
+                              pl.unit_cost_minor,pl.discount_minor,pl.landed_cost_minor
+                       FROM purchase_lines pl JOIN product_variants v ON v.id=pl.variant_id
+                       JOIN products p ON p.id=v.product_id
+                       LEFT JOIN purchase_return_lines prl ON prl.purchase_line_id=pl.id
+                       WHERE pl.purchase_id=? GROUP BY pl.id ORDER BY pl.id""", (purchase_id,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows if row["available_quantity_micros"] > 0]}
+        except (DocumentError, sqlite3.Error) as exc:
+            return self._error(exc)
+
+    def get_sales_returnable_lines(self, sale_id: int) -> dict[str, Any]:
+        if isinstance(sale_id, bool) or not isinstance(sale_id, int) or sale_id < 1:
+            return self._error(DocumentError("sale_id must be a positive integer"))
+        try:
+            with closing(self._open()) as connection:
+                document = connection.execute(
+                    "SELECT id FROM sales_documents WHERE id=? AND status='posted'", (sale_id,)
+                ).fetchone()
+                if document is None:
+                    raise DocumentError("posted sale not found")
+                rows = connection.execute(
+                    """SELECT sl.id AS sales_line_id,sl.variant_id,p.name AS product_name,
+                              v.title AS variant_title,sl.quantity_micros,sl.line_total_minor,
+                              sl.line_cost_total_minor,
+                              COALESCE(SUM(srl.quantity_micros),0) AS returned_quantity_micros,
+                              sl.quantity_micros-COALESCE(SUM(srl.quantity_micros),0) AS available_quantity_micros
+                       FROM sales_lines sl JOIN product_variants v ON v.id=sl.variant_id
+                       JOIN products p ON p.id=v.product_id
+                       LEFT JOIN sales_return_lines srl ON srl.sales_line_id=sl.id
+                       WHERE sl.sale_id=? GROUP BY sl.id ORDER BY sl.id""", (sale_id,)
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows if row["available_quantity_micros"] > 0]}
+        except (DocumentError, sqlite3.Error) as exc:
+            return self._error(exc)
+
     def get_party_balances(self) -> dict[str, Any]:
         try:
             with closing(self._open()) as connection:
