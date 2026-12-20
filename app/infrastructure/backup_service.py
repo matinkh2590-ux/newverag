@@ -61,7 +61,7 @@ def restore_backup(database_path: str | Path, backup_path: str | Path) -> None:
     current_path.parent.mkdir(parents=True, exist_ok=True)
     temp_path = current_path.with_name(current_path.stem + ".restore.tmp.sqlite3")
     temp_path.unlink(missing_ok=True)
-    source = sqlite3.connect(f"file:{source_path.resolve().as_posix()}?mode=ro", uri=True)
+    source = sqlite3.connect(source_path.resolve().as_uri() + "?mode=ro", uri=True)
     target = connect(temp_path)
     try:
         integrity = source.execute("PRAGMA integrity_check").fetchone()[0]
