@@ -20,6 +20,7 @@
  const anchor=main.querySelector('div.grid.grid-cols-1.lg\\:grid-cols-12');if(anchor)anchor.parentNode.insertBefore(panel,anchor);
  const table=main.querySelector('table');const body=table?table.querySelector('tbody'):null;
  if(body)body.replaceChildren();
+ if(table){const hr=table.querySelector('thead tr');const labels=['کالا و تنوع','بارکد','تعداد','قیمت واحد','تخفیف','جمع ردیف','عملیات'];while(hr.children.length<labels.length)hr.appendChild(el('th','px-3 py-3 text-sm',''));Array.from(hr.children).forEach((h,i)=>h.textContent=labels[i]);}
  const aside=main.querySelector('aside');
  const customer=aside?aside.querySelector('select'):null;if(customer)customer.id='vr-sale-customer';
  const submit=aside?Array.from(aside.querySelectorAll('button')).find(b=>(b.textContent||'').includes('تأیید و ثبت فروش')):null;
