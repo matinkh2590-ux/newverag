@@ -7,7 +7,7 @@ from typing import Any
 
 from app.application.services.documents_service import DocumentError, post_purchase, post_sale
 from app.application.services.returns_service import ReturnError, post_purchase_return, post_sales_return
-from app.application.services.finance_service import FinanceError, create_financial_account, record_expense
+from app.application.services.finance_service import FinanceError, create_financial_account, record_expense, record_settlement
 from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
 
@@ -312,6 +312,24 @@ class DesktopApi:
         except (FinanceError, sqlite3.Error, TypeError, AttributeError) as exc:
             return self._error(exc)
 
+
+
+    def post_settlement(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(FinanceError("settlement payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                settlement_id = record_settlement(
+                    connection, transaction_type=payload.get("transaction_type"),
+                    party_id=payload.get("party_id"), account_id=payload.get("account_id"),
+                    amount_minor=payload.get("amount_minor"),
+                    currency_code=payload.get("currency_code", "IRR"),
+                    occurred_on=payload.get("occurred_on"),
+                    description=payload.get("description"),
+                )
+                return {"ok": True, "settlement_id": settlement_id}
+        except (FinanceError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
 
     def get_expense_history(self, limit: int = 100) -> dict[str, Any]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
