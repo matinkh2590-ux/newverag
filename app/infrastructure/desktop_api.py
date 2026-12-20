@@ -7,7 +7,7 @@ from typing import Any
 
 from app.application.services.documents_service import DocumentError, post_purchase, post_sale
 from app.application.services.returns_service import ReturnError, post_purchase_return, post_sales_return
-from app.application.services.finance_service import FinanceError, record_expense
+from app.application.services.finance_service import FinanceError, create_financial_account, record_expense
 from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
 
@@ -80,6 +80,7 @@ class DesktopApi:
                     shared_expenses=payload.get("shared_expenses", []),
                     notes=payload.get("notes", ""),
                     paid_minor=payload.get("paid_minor", 0),
+                    account_id=payload.get("account_id"),
                 )
                 return {"ok": True, "document_id": document_id}
         except (DocumentError, sqlite3.Error, TypeError, AttributeError) as exc:
@@ -99,6 +100,7 @@ class DesktopApi:
                     customer_id=payload.get("customer_id"),
                     notes=payload.get("notes", ""),
                     paid_minor=payload.get("paid_minor"),
+                    account_id=payload.get("account_id"),
                 )
                 return {"ok": True, "document_id": document_id}
         except (DocumentError, sqlite3.Error, TypeError, AttributeError) as exc:
@@ -304,6 +306,7 @@ class DesktopApi:
                     occurred_on=payload.get("occurred_on"),
                     description=payload.get("description"),
                     party_id=payload.get("party_id"),
+                    account_id=payload.get("account_id"),
                 )
                 return {"ok": True, "expense_id": expense_id}
         except (FinanceError, sqlite3.Error, TypeError, AttributeError) as exc:
@@ -386,6 +389,42 @@ class DesktopApi:
                 data["inventory_value_minor"] = int(inventory)
                 return {"ok": True, "summary": data}
         except (DocumentError, ValueError, sqlite3.Error) as exc:
+            return self._error(exc)
+
+
+    def create_account(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(FinanceError("account payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                account_id = create_financial_account(
+                    connection, account_name=payload.get("account_name"),
+                    account_type=payload.get("account_type"),
+                    currency_code=payload.get("currency_code", "IRR"),
+                    opening_balance_minor=payload.get("opening_balance_minor", 0),
+                )
+                return {"ok": True, "account_id": account_id}
+        except (FinanceError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+    def get_accounts(self, currency_code: str = "IRR") -> dict[str, Any]:
+        if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
+            return self._error(FinanceError("currency_code must be a 3-letter code"))
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    """SELECT a.id,a.account_name,a.account_type,a.currency_code,
+                              a.opening_balance_minor,a.is_active,
+                              a.opening_balance_minor+COALESCE(SUM(
+                                CASE WHEN f.transaction_type='collection' THEN f.amount_minor
+                                     WHEN f.transaction_type IN ('payment','expense','refund') THEN -f.amount_minor
+                                     ELSE 0 END),0) AS balance_minor
+                       FROM financial_accounts a LEFT JOIN financial_transactions f ON f.account_id=a.id
+                       WHERE a.currency_code=? GROUP BY a.id ORDER BY a.is_active DESC,a.account_name""",
+                    (currency_code.upper(),),
+                ).fetchall()
+                return {"ok": True, "items": [dict(row) for row in rows]}
+        except sqlite3.Error as exc:
             return self._error(exc)
 
     def get_party_balances(self) -> dict[str, Any]:
