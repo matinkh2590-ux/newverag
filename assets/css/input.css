@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Keep local desktop pages usable without the Tailwind CDN. */
+html, body { max-width: 100%; }
+[hidden] { display: none !important; }
+.material-symbols-outlined { display: inline-block; line-height: 1; vertical-align: middle; }
