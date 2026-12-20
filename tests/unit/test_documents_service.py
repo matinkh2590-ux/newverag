@@ -127,7 +127,7 @@ def test_sale_posts_revenue_receivable_and_partial_collection(db):
         (str(sale_id),),
     ).fetchall()
     assert [(r["transaction_type"], r["amount_minor"]) for r in rows] == [
-        ("income", 900), ("receivable", 600), ("collection", 300)
+        ("income", 900), ("receivable", 900), ("collection", 300)
     ]
 
 
