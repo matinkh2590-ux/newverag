@@ -54,3 +54,31 @@ def test_catalog_and_party_api_create_update_and_lookup(tmp_path):
         "party_id": party["party_id"], "party_type": "customer",
         "display_name": "مشتری اصلاح‌شده", "is_active": True,
     })["ok"] is True
+
+
+
+def test_inventory_adjustment_api_updates_stock_summary_and_movement_history(tmp_path):
+    api = DesktopApi(tmp_path / "inventory-api.sqlite3")
+    created = api.create_product({
+        "name": "کالای موجودی", "variant_title": "اصلی",
+        "purchase_price_minor": 500, "sale_price_minor": 900,
+    })
+    variant_id = created["variant_id"]
+    positive = api.post_inventory_adjustment({
+        "variant_id": variant_id, "quantity_delta_micros": 1_000_000,
+        "unit_cost_minor": 500, "reason": "افتتاح موجودی",
+        "occurred_on": "2026-12-20",
+    })
+    assert positive["ok"] is True
+    negative = api.post_inventory_adjustment({
+        "variant_id": variant_id, "quantity_delta_micros": -250_000,
+        "reason": "اصلاح شمارش", "occurred_on": "2026-12-20",
+    })
+    assert negative["ok"] is True
+    summary = api.get_inventory_summary()
+    assert summary["summary"]["quantity_micros"] == 750_000
+    assert summary["summary"]["inventory_value_minor"] == 375
+    movements = api.get_stock_movements()
+    assert movements["ok"] is True
+    assert len(movements["items"]) == 2
+    assert movements["items"][0]["adjustment_reason"] == "اصلاح شمارش"
