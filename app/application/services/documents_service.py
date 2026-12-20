@@ -268,12 +268,12 @@ def post_sale(
                     (customer_id, total, currency_code, "sale", str(sale_id),
                      f"درآمد فروش {document_number}", document_date, now),
                 )
-            if customer_id is not None and total > paid_minor:
+            if customer_id is not None and total:
                 connection.execute(
                     """INSERT INTO financial_transactions(party_id,transaction_type,amount_minor,currency_code,
                        source_type,source_id,description,occurred_at,created_at)
                        VALUES (?,'receivable',?,?,?,?,?,?,?)""",
-                    (customer_id, total - paid_minor, currency_code, "sale_receivable", str(sale_id),
+                    (customer_id, total, currency_code, "sale_receivable", str(sale_id),
                      f"طلب فروش {document_number}", document_date, now),
                 )
             if paid_minor:
