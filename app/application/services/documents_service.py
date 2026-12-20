@@ -254,6 +254,8 @@ def post_sale(
             paid_minor = _integer(paid_minor, "paid_minor")
             if paid_minor > total:
                 raise DocumentError("sale payment cannot exceed document total")
+            if customer_id is None and paid_minor != total:
+                raise DocumentError("walk-in sale must be fully paid; select a customer for credit")
             connection.execute(
                 "UPDATE sales_documents SET subtotal_minor=?,discount_minor=?,total_minor=? WHERE id=?",
                 (subtotal, discount_total, total, sale_id),
