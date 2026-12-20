@@ -59,6 +59,7 @@ def post_purchase(
     connection: sqlite3.Connection, *, document_number: str, supplier_id: int,
     document_date: str, currency_code: str,
     lines: Iterable[dict], shared_expenses: Iterable[dict] = (), notes: str = "",
+    paid_minor: int = 0,
 ) -> int:
     """Validate, allocate and post a complete purchase atomically.
 
@@ -109,6 +110,9 @@ def post_purchase(
     gross_total = sum((q * price + 500_000) // 1_000_000 for _, q, price, _, _ in normalized)
     discount_total = sum(d for _, _, _, d, _ in normalized)
     landed_total = sum(a.landed_cost_minor for a in allocations)
+    paid_minor = _integer(paid_minor, "paid_minor")
+    if paid_minor > landed_total:
+        raise DocumentError("purchase payment cannot exceed document total")
     if discount_total > gross_total:
         raise DocumentError("total line discounts exceed goods value")
     now = _now()
@@ -158,6 +162,14 @@ def post_purchase(
                     (supplier_id, landed_total, currency_code, "purchase", str(purchase_id),
                      f"بدهی خرید {document_number}", document_date, now),
                 )
+            if paid_minor:
+                connection.execute(
+                    """INSERT INTO financial_transactions(party_id,transaction_type,amount_minor,currency_code,
+                       source_type,source_id,description,occurred_at,created_at)
+                       VALUES (?,'payment',?,?,?,?,?,?,?)""",
+                    (supplier_id, paid_minor, currency_code, "purchase_payment", str(purchase_id),
+                     f"پرداخت خرید {document_number}", document_date, now),
+                )
             connection.execute(
                 """INSERT INTO audit_log(event_type,entity_type,entity_id,event_payload,created_at)
                    VALUES ('purchase_posted','purchase',?,?,?)""",
@@ -172,7 +184,7 @@ def post_purchase(
 def post_sale(
     connection: sqlite3.Connection, *, document_number: str, document_date: str,
     currency_code: str, lines: Iterable[dict], customer_id: int | None = None,
-    notes: str = "",
+    notes: str = "", paid_minor: int | None = None,
 ) -> int:
     """Post sale lines atomically and persist each line's historical COGS."""
     document_number = _text(document_number, "document_number")
@@ -235,10 +247,39 @@ def post_sale(
                 discount_total += discount
                 cogs_total += line_cogs
             total = subtotal - discount_total
+            if paid_minor is None:
+                paid_minor = total if customer_id is None else 0
+            paid_minor = _integer(paid_minor, "paid_minor")
+            if paid_minor > total:
+                raise DocumentError("sale payment cannot exceed document total")
             connection.execute(
                 "UPDATE sales_documents SET subtotal_minor=?,discount_minor=?,total_minor=? WHERE id=?",
                 (subtotal, discount_total, total, sale_id),
             )
+            if total:
+                connection.execute(
+                    """INSERT INTO financial_transactions(party_id,transaction_type,amount_minor,currency_code,
+                       source_type,source_id,description,occurred_at,created_at)
+                       VALUES (?,'income',?,?,?,?,?,?,?)""",
+                    (customer_id, total, currency_code, "sale", str(sale_id),
+                     f"درآمد فروش {document_number}", document_date, now),
+                )
+            if customer_id is not None and total > paid_minor:
+                connection.execute(
+                    """INSERT INTO financial_transactions(party_id,transaction_type,amount_minor,currency_code,
+                       source_type,source_id,description,occurred_at,created_at)
+                       VALUES (?,'receivable',?,?,?,?,?,?,?)""",
+                    (customer_id, total - paid_minor, currency_code, "sale_receivable", str(sale_id),
+                     f"طلب فروش {document_number}", document_date, now),
+                )
+            if paid_minor:
+                connection.execute(
+                    """INSERT INTO financial_transactions(party_id,transaction_type,amount_minor,currency_code,
+                       source_type,source_id,description,occurred_at,created_at)
+                       VALUES (?,'collection',?,?,?,?,?,?,?)""",
+                    (customer_id, paid_minor, currency_code, "sale_collection", str(sale_id),
+                     f"دریافت فروش {document_number}", document_date, now),
+                )
             connection.execute(
                 """INSERT INTO audit_log(event_type,entity_type,entity_id,event_payload,created_at)
                    VALUES ('sale_posted','sale',?,?,?)""",
