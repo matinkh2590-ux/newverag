@@ -76,12 +76,20 @@ class MobileScannerServer:
                     page = owner._page(supplied).encode("utf-8")
                     self._send(200, "text/html; charset=utf-8", page)
                     return
+                root = Path(__file__).resolve().parents[2]
                 if path == "/mobile-scanner.bundle.js":
-                    bundle = Path(__file__).resolve().parents[2] / "assets" / "js" / "mobile-scanner.bundle.js"
+                    bundle = root / "assets" / "js" / "mobile-scanner.bundle.js"
                     if not bundle.is_file():
                         self._send(503, "text/plain; charset=utf-8", "اسکنر موبایل هنوز ساخته نشده است.".encode())
                         return
                     self._send(200, "text/javascript; charset=utf-8", bundle.read_bytes())
+                    return
+                if path == "/assets/css/app.css":
+                    stylesheet = root / "assets" / "css" / "app.css"
+                    if not stylesheet.is_file():
+                        self._send(503, "text/plain; charset=utf-8", "فایل رابط کاربری آماده نیست.".encode())
+                        return
+                    self._send(200, "text/css; charset=utf-8", stylesheet.read_bytes())
                     return
                 self._send(404, "text/plain; charset=utf-8", b"Not found")
 
@@ -127,24 +135,18 @@ class MobileScannerServer:
 
     @staticmethod
     def _page(token: str) -> str:
-        return f"""<!doctype html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark light"><title>اسکن بارکد وراگ</title>
-<style>
-*{{box-sizing:border-box}}body{{margin:0;padding:24px;font-family:Tahoma,Arial,sans-serif;background:#101827;color:#f8fafc;min-height:100vh;display:flex;justify-content:center;align-items:center}}
-main{{width:min(100%,440px);display:flex;flex-direction:column;gap:18px;background:#1e293b;border:1px solid #475569;border-radius:20px;padding:24px;box-shadow:0 20px 60px #0005}}
-h1{{font-size:22px;margin:0}}p{{line-height:1.9;color:#cbd5e1;margin:0}}button{{border:0;border-radius:12px;padding:16px;background:#0e7490;color:white;font-size:16px;font-weight:bold}}input{{font-size:16px}}#status{{padding:12px;border-radius:10px;background:#334155;min-height:48px}}#code{{font-family:monospace;direction:ltr;text-align:center;font-size:20px;word-break:break-all}}
-</style></head>
-<body><main data-token="{token}">
-<h1>اسکن بارکد وراگ</h1>
-<p>برای فعال‌کردن دوربین، دکمه زیر را بزنید و از برچسب کالا عکس بگیرید. کد شناسایی‌شده فقط به نرم‌افزار دسکتاپ همین نشست ارسال می‌شود.</p>
-<input id="scan-file" type="file" accept="image/*" capture="environment">
-<div id="status" role="status">نشست موقت آماده است؛ اعتبار محدود دارد.</div>
-<div id="code"></div>
-<script src="/mobile-scanner.bundle.js"></script>
-</main></body></html>"""
+        page_path = Path(__file__).resolve().parents[2] / "screens" / "mobile-scanner" / "MobileBarcodeScanner.html"
+        if not page_path.is_file():
+            raise MobileScannerError("صفحه اسکن موبایل در دسترس نیست.")
+        html = page_path.read_text(encoding="utf-8")
+        html = html.replace(
+            '<main class="flex-1 flex flex-col items-center justify-center gap-gutter-lg my-gutter-lg">',
+            f'<main data-token="{token}" class="flex-1 flex flex-col items-center justify-center gap-gutter-lg my-gutter-lg">',
+            1,
+        )
+        html = html.replace('href="../../assets/css/app.css"', 'href="/assets/css/app.css"')
+        html = html.replace('src="../../assets/js/mobile-scanner.bundle.js"', 'src="/mobile-scanner.bundle.js"')
+        return html
 
     def start_session(self, ttl_seconds: int = 180) -> dict[str, str | int]:
         if not 30 <= ttl_seconds <= 600:
