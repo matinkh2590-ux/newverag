@@ -8,7 +8,7 @@
  const state={variants:[],lines:[],expenses:[]};
  const panel=el('div','w-full min-w-0 max-w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');panel.style.minWidth='0';panel.style.maxWidth='100%';
  panel.appendChild(el('h3','font-title text-title-md','ثبت عملیاتی فاکتور خرید'));
- const top=el('div','grid grid-cols-1 md:grid-cols-3 gap-3');
+ const top=el('div','grid grid-cols-1 md:grid-cols-4 gap-3');
  const number=el('input','rounded border px-3 py-2');number.placeholder='شماره فاکتور';number.id='vr-purchase-number';
  const date=el('input','rounded border px-3 py-2');date.type='date';date.id='vr-purchase-date';
  const supplier=section.querySelector('select');supplier.id='vr-purchase-supplier';const oldSupplierLabel=supplier.closest('label');if(oldSupplierLabel)oldSupplierLabel.hidden=true;const supplierLabel=el('label','flex flex-col gap-1');supplierLabel.append(el('span','text-sm','تأمین‌کننده'),supplier);
@@ -53,9 +53,10 @@
   if(balance)balance.textContent=money(Math.max(0,total-payment));
  };
  const init=async()=>{try{
-  const api=await apiReady();const results=await Promise.all([api.get_suppliers(),api.get_variants()]);
-  if(!results[0].ok||!results[1].ok)throw Error(results[0].error||results[1].error||'دریافت اطلاعات ناموفق بود');
+  const api=await apiReady();const results=await Promise.all([api.get_suppliers(),api.get_variants(),api.get_accounts()]);
+  if(!results[0].ok||!results[1].ok||!results[2].ok)throw Error(results[0].error||results[1].error||results[2].error||'دریافت اطلاعات ناموفق بود');
   state.variants=results[1].items;
+  account.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor));o.value=x.id;account.appendChild(o)});
   supplier.replaceChildren();results[0].items.forEach(x=>{const o=el('option','',x.display_name);o.value=x.id;supplier.appendChild(o)});
   variant.replaceChildren();state.variants.forEach(x=>{const o=el('option','',x.product_name+' — '+x.variant_title);o.value=x.variant_id;variant.appendChild(o)});
   const d=new Date();date.value=d.toISOString().slice(0,10);number.value='PUR-'+d.getFullYear()+'-'+String(d.getTime()).slice(-6);const setPurchasePrice=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v)price.value=String(Math.round(v.purchase_price_minor/10))};variant.onchange=setPurchasePrice;setPurchasePrice();
@@ -68,7 +69,7 @@
    const total=state.lines.reduce((s,l)=>s+l.qty*l.price-l.discount+l.specific,0)+state.expenses.reduce((s,e)=>s+e.amount,0),payment=Number(paid.value||0);
    if(payment<0||payment>total){status.textContent='مبلغ پرداختی از جمع فاکتور بیشتر است.';return}
    if(state.expenses.some(e=>!e.title.trim()||e.amount<=0)){status.textContent='عنوان و مبلغ هزینه‌های مشترک را تکمیل یا ردیف خالی را حذف کنید.';return}
-   const payload={document_number:number.value.trim(),supplier_id:Number(supplier.value),document_date:date.value,currency_code:'IRR',paid_minor:rial(payment),lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_cost_minor:rial(l.price),discount_minor:rial(l.discount),specific_expense_minor:rial(l.specific)})),shared_expenses:state.expenses.map(e=>({title:e.title.trim(),amount_minor:rial(e.amount)}))};
+   const payload={document_number:number.value.trim(),supplier_id:Number(supplier.value),document_date:date.value,currency_code:'IRR',paid_minor:rial(payment),account_id:payment>0?Number(account.value):null,lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_cost_minor:rial(l.price),discount_minor:rial(l.discount),specific_expense_minor:rial(l.specific)})),shared_expenses:state.expenses.map(e=>({title:e.title.trim(),amount_minor:rial(e.amount)}))};
    submit.disabled=true;try{const r=await api.post_purchase(payload);if(!r.ok)throw Error(r.error);status.textContent='فاکتور خرید ثبت شد. شناسه: '+r.document_id;status.className='text-sm text-success';state.lines=[];state.expenses=[];renderExpenses();refresh()}catch(e){status.textContent=e.message||'ثبت خرید ناموفق بود';status.className='text-sm text-light-error'}finally{submit.disabled=false}
   };
   renderExpenses();refresh();
