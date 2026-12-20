@@ -25,7 +25,10 @@ def main() -> None:
         text_select=True,
         js_api=api,
     )
-    webview.start()
+    try:
+        webview.start()
+    finally:
+        api.stop_mobile_scan_session()
 
 
 if __name__ == "__main__":
