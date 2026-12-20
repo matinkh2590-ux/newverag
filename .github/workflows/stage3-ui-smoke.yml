@@ -1,0 +1,27 @@
+name: Stage 3 UI runtime smoke tests
+on:
+  push:
+    branches: [stage3-development]
+  pull_request:
+    branches: [stage3-development]
+  workflow_dispatch:
+jobs:
+  ui-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Validate JavaScript syntax
+        run: |
+          node --check assets/js/purchase-runtime.js
+          node --check assets/js/sales-runtime.js
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:uiux
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verag-stage3-ui-test-results
+          path: test-results/
