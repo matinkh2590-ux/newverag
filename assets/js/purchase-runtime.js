@@ -6,13 +6,13 @@
  const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round(n||0))+' تومان';
  const rial=n=>Math.round(Number(n||0)*10);
  const state={variants:[],lines:[],expenses:[]};
- const panel=el('div','rounded-md bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
+ const panel=el('div','w-full min-w-0 max-w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');panel.style.minWidth='0';panel.style.maxWidth='100%';
  panel.appendChild(el('h3','font-title text-title-md','ثبت عملیاتی فاکتور خرید'));
  const top=el('div','grid grid-cols-1 md:grid-cols-3 gap-3');
  const number=el('input','rounded border px-3 py-2');number.placeholder='شماره فاکتور';number.id='vr-purchase-number';
  const date=el('input','rounded border px-3 py-2');date.type='date';date.id='vr-purchase-date';
  const supplier=section.querySelector('select');supplier.id='vr-purchase-supplier';const oldSupplierLabel=supplier.closest('label');if(oldSupplierLabel)oldSupplierLabel.hidden=true;const supplierLabel=el('label','flex flex-col gap-1');supplierLabel.append(el('span','text-sm','تأمین‌کننده'),supplier);
- top.append(number,date,supplierLabel);panel.appendChild(top);
+ number.classList.add('w-full','min-w-0');date.classList.add('w-full','min-w-0');supplier.classList.add('w-full','min-w-0','max-w-full');top.append(number,date,supplierLabel);panel.appendChild(top);
  const lineForm=el('div','grid grid-cols-1 md:grid-cols-6 gap-2 items-end');
  const variant=el('select','rounded border px-3 py-2');variant.id='vr-purchase-variant';
  const qty=el('input','rounded border px-3 py-2');qty.type='number';qty.min='0.001';qty.step='0.001';qty.value='1';
@@ -20,7 +20,7 @@
  const discount=el('input','rounded border px-3 py-2');discount.type='number';discount.min='0';discount.placeholder='تخفیف ردیف (تومان)';discount.value='0';
  const specific=el('input','rounded border px-3 py-2');specific.type='number';specific.min='0';specific.placeholder='هزینه اختصاصی (تومان)';specific.value='0';
  const add=el('button','rounded bg-light-primary text-light-on-primary px-3 py-2','افزودن کالا');add.type='button';
- lineForm.append(variant,qty,price,discount,specific,add);panel.appendChild(lineForm);
+ [variant,qty,price,discount,specific,add].forEach(x=>x.classList.add('w-full','min-w-0','max-w-full'));lineForm.append(variant,qty,price,discount,specific,add);panel.appendChild(lineForm);
  const expenseHead=el('div','flex items-center justify-between');expenseHead.appendChild(el('strong','text-sm','هزینه‌های مشترک فاکتور'));
  const addExpense=el('button','text-light-primary text-sm','افزودن هزینه مشترک');addExpense.type='button';expenseHead.appendChild(addExpense);panel.appendChild(expenseHead);
  const expenseList=el('div','flex flex-col gap-2');panel.appendChild(expenseList);
