@@ -25,12 +25,12 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm run build:css
+      - run: npm run build:assets
       - name: Commit generated local CSS
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/css/app.css
+          git add assets/css/app.css assets/js/mobile-scanner.bundle.js
           if ! git diff --cached --quiet; then
             git commit -m "Build local offline UI stylesheet"
             git pull --rebase origin stage3-development
