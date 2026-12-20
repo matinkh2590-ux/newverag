@@ -17,12 +17,13 @@
  const add=el('button','rounded bg-light-primary text-light-on-primary px-3 py-2','افزودن به فاکتور');add.type='button';
  row.append(barcode,variant,qty,price,discount,add);panel.appendChild(row);
  const status=el('p','text-sm');status.setAttribute('role','status');panel.appendChild(status);
- const anchor=main.querySelector('div.grid.grid-cols-1.lg\\:grid-cols-12');if(anchor)anchor.parentNode.insertBefore(panel,anchor);
+ const anchor=main.querySelector('div.grid.grid-cols-1.lg\\:grid-cols-12');if(anchor)anchor.parentNode.insertBefore(panel,anchor);const oldScanner=main.querySelector('input[type=text]');if(oldScanner){const oldCard=oldScanner.closest('div.rounded-md');if(oldCard)oldCard.hidden=true;}const scanDemo=document.getElementById('open-confirm-btn');if(scanDemo)scanDemo.hidden=true;const qrButton=document.getElementById('open-qr-btn');if(qrButton){qrButton.disabled=true;qrButton.title='اتصال امن شبکه محلی در بخش اسکن موبایل در حال تکمیل است.';const label=qrButton.querySelector('span:last-child');if(label)label.textContent='اتصال دوربین موبایل — در حال تکمیل';}
  const table=main.querySelector('table');const body=table?table.querySelector('tbody'):null;
  if(body)body.replaceChildren();
  if(table){const hr=table.querySelector('thead tr');const labels=['کالا و تنوع','بارکد','تعداد','قیمت واحد','تخفیف','جمع ردیف','عملیات'];while(hr.children.length<labels.length)hr.appendChild(el('th','px-3 py-3 text-sm',''));Array.from(hr.children).forEach((h,i)=>h.textContent=labels[i]);}
  const aside=main.querySelector('aside');
  const customer=aside?aside.querySelector('select'):null;if(customer)customer.id='vr-sale-customer';
+ const accountLabel=aside?Array.from(aside.querySelectorAll('label')).find(x=>(x.textContent||'').includes('حساب دریافت')):null;if(accountLabel)accountLabel.hidden=true;
  const submit=aside?Array.from(aside.querySelectorAll('button')).find(b=>(b.textContent||'').includes('تأیید و ثبت فروش')):null;
  if(submit)submit.id='vr-sale-submit';
  const summaries=aside?aside.querySelectorAll('div.flex.items-center.justify-between span.tabular-nums'):null;
@@ -56,7 +57,7 @@
   variant.onchange=setVariant;setVariant();
   const addLine=(v,code)=>{const q=Number(qty.value),p=Number(price.value),d=Number(discount.value||0);if(!v||q<=0||p<0||d<0||d>q*p){status.textContent='مقادیر ردیف فروش معتبر نیست.';return}state.lines.push({variant_id:v.variant_id,qty:q,price:p,discount:d,barcode:code||''});render();status.textContent='کالا به فاکتور اضافه شد؛ هنوز فروشی ثبت نشده است.';barcode.value=''};
   add.onclick=()=>addLine(state.variants.find(x=>x.variant_id===Number(variant.value)),'');
-  barcode.addEventListener('keydown',async e=>{if(e.key!=='Enter')return;e.preventDefault();const code=barcode.value.trim();if(!code)return;try{const r=await api.get_variant_by_barcode(code);if(!r.ok)throw Error(r.error);const v=state.variants.find(x=>x.variant_id===r.item.variant_id);if(!v)throw Error('کالای فعال در فهرست یافت نشد');variant.value=String(v.variant_id);setVariant();status('بارکد شناسایی شد؛ قیمت و تعداد را بررسی و سپس «افزودن به فاکتور» را بزنید.')}catch(err){status(err.message||'بارکد یافت نشد')}});
+  barcode.addEventListener('keydown',async e=>{if(e.key!=='Enter')return;e.preventDefault();const code=barcode.value.trim();if(!code)return;try{const r=await api.get_variant_by_barcode(code);if(!r.ok)throw Error(r.error);const v=state.variants.find(x=>x.variant_id===r.item.variant_id);if(!v)throw Error('کالای فعال در فهرست یافت نشد');variant.value=String(v.variant_id);setVariant();const avg=v.quantity_micros>0?(v.inventory_value_minor*1000000/v.quantity_micros/10):0;status('شناسایی شد: '+v.product_name+' — '+v.variant_title+' | موجودی: '+(v.quantity_micros/1000000)+' | بهای میانگین: '+money(avg)+' | قیمت پایه: '+money(v.sale_price_minor/10)+'؛ قیمت معامله را بررسی کنید و سپس کالا را به فاکتور بیفزایید.')}catch(err){status(err.message||'بارکد یافت نشد')}});
   pay.addEventListener('input',()=>pay.dataset.touched='1');
   if(submit)submit.onclick=async()=>{if(!state.lines.length){status.textContent='ابتدا کالا به فاکتور اضافه کنید.';return}
    const total=state.lines.reduce((s,l)=>s+l.qty*l.price-l.discount,0),paid=Number(pay.value||0);
