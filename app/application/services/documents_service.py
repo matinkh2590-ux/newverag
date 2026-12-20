@@ -101,7 +101,10 @@ def post_purchase(
         amount = _integer(item.get("amount_minor"), f"shared expense {index} amount_minor", 1)
         expenses.append((title, amount))
     shared_total = sum(amount for _, amount in expenses)
-    allocations = allocate_shared_expense(cost_lines, shared_total)
+    try:
+        allocations = allocate_shared_expense(cost_lines, shared_total)
+    except CostingError as exc:
+        raise DocumentError(str(exc)) from exc
     allocation_by_line = {a.line_id: a for a in allocations}
     gross_total = sum((q * price + 500_000) // 1_000_000 for _, q, price, _, _ in normalized)
     discount_total = sum(d for _, _, _, d, _ in normalized)
@@ -118,7 +121,7 @@ def post_purchase(
                    notes, created_at, updated_at, posted_at)
                    VALUES (?, ?, 'posted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (document_number, supplier_id, document_date, currency_code, gross_total,
-                 discount_total, shared_total, landed_total, notes.strip(), now, now, now),
+                 discount_total, shared_total + sum(item[4] for item in normalized), landed_total, notes.strip(), now, now, now),
             )
             purchase_id = int(cursor.lastrowid)
             for title, amount in expenses:
