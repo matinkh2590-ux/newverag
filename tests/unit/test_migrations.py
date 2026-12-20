@@ -6,14 +6,14 @@ from app.infrastructure.database.migrations.runner import _statements, apply_mig
 def test_all_migrations_apply_once_and_create_core_schema(tmp_path):
     connection = connect(tmp_path / "test.sqlite3")
     try:
-        assert apply_migrations(connection) == [1, 2]
+        assert apply_migrations(connection) == [1, 2, 3]
         assert apply_migrations(connection) == []
         tables = {r["name"] for r in connection.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}
         assert {"schema_migrations", "app_metadata", "audit_log", "products",
                 "product_variants", "barcode_registry", "parties", "purchase_documents",
                 "purchase_lines", "sales_documents", "sales_lines", "stock_movements",
-                "financial_transactions", "app_settings"} <= tables
+                "financial_transactions", "app_settings", "purchase_shared_expenses",\n                "variant_inventory_valuation"} <= tables
     finally:
         connection.close()
 
