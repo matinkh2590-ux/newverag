@@ -241,6 +241,87 @@ class DesktopApi:
     def set_window(self, window: Any) -> None:
         self.window = window
 
+
+    def is_setup_complete(self) -> bool:
+        try:
+            with closing(self._open()) as connection:
+                row = connection.execute(
+                    "SELECT business_name FROM business_profile WHERE id=1"
+                ).fetchone()
+                return bool(row and str(row["business_name"]).strip())
+        except sqlite3.Error:
+            return False
+
+    def get_business_profile(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                row = connection.execute(
+                    "SELECT business_name,currency_code FROM business_profile WHERE id=1"
+                ).fetchone()
+                return {"ok": True, "profile": dict(row) if row else {"business_name": "", "currency_code": "IRR"}}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def save_business_profile(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(DocumentError("business profile payload must be an object"))
+        name = payload.get("business_name")
+        currency = payload.get("currency_code", "IRR")
+        if not isinstance(name, str) or not name.strip():
+            return self._error(DocumentError("business_name is required"))
+        if not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha():
+            return self._error(DocumentError("currency_code must be a 3-letter code"))
+        now = _now()
+        try:
+            with closing(self._open()) as connection:
+                with connection:
+                    connection.execute(
+                        """INSERT INTO business_profile(id,business_name,currency_code,created_at,updated_at)
+                           VALUES(1,?,?,?,?)
+                           ON CONFLICT(id) DO UPDATE SET business_name=excluded.business_name,
+                           currency_code=excluded.currency_code,updated_at=excluded.updated_at""",
+                        (name.strip(), currency.upper(), now, now),
+                    )
+                    connection.execute(
+                        """INSERT INTO audit_log(event_type,entity_type,entity_id,event_payload,created_at)
+                           VALUES('business_profile_saved','business_profile','1',?,?)""",
+                        (json.dumps({"business_name": name.strip(), "currency_code": currency.upper()}, ensure_ascii=False), now),
+                    )
+                return {"ok": True}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def get_app_settings(self) -> dict[str, Any]:
+        try:
+            with closing(self._open()) as connection:
+                rows = connection.execute(
+                    "SELECT setting_key,setting_value FROM app_settings ORDER BY setting_key"
+                ).fetchall()
+                return {"ok": True, "settings": {x["setting_key"]: x["setting_value"] for x in rows}}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
+    def save_app_setting(self, setting_key: str, setting_value: str) -> dict[str, Any]:
+        allowed = {"business_family", "business_occupation", "display_unit", "theme_mode"}
+        if setting_key not in allowed or not isinstance(setting_value, str):
+            return self._error(DocumentError("unsupported application setting"))
+        if setting_key == "display_unit" and setting_value != "toman":
+            return self._error(DocumentError("only toman display is currently supported"))
+        if setting_key == "theme_mode" and setting_value not in {"light", "dark", "system"}:
+            return self._error(DocumentError("theme_mode must be light, dark, or system"))
+        now = _now()
+        try:
+            with closing(self._open()) as connection:
+                with connection:
+                    connection.execute(
+                        """INSERT INTO app_settings(setting_key,setting_value,updated_at) VALUES(?,?,?)
+                           ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,
+                           updated_at=excluded.updated_at""", (setting_key, setting_value, now)
+                    )
+                return {"ok": True}
+        except sqlite3.Error as exc:
+            return self._error(exc)
+
     def get_backup_history(self) -> dict[str, Any]:
         try:
             directory = self.database_path.parent / "Backups"
