@@ -5,6 +5,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Iterable
 
+from app.application.services.finance_service import resolve_account
 from app.application.services.costing_service import (
     CostingError, PurchaseCostLine, WeightedAverageState,
     allocate_shared_expense, consume_sale, receive_purchase,
@@ -59,7 +60,7 @@ def post_purchase(
     connection: sqlite3.Connection, *, document_number: str, supplier_id: int,
     document_date: str, currency_code: str,
     lines: Iterable[dict], shared_expenses: Iterable[dict] = (), notes: str = "",
-    paid_minor: int = 0,
+    paid_minor: int = 0, account_id: int | None = None,
 ) -> int:
     """Validate, allocate and post a complete purchase atomically.
 
@@ -163,11 +164,12 @@ def post_purchase(
                      f"بدهی خرید {document_number}", document_date, now),
                 )
             if paid_minor:
+                account_id = resolve_account(connection, account_id, currency_code)
                 connection.execute(
-                    """INSERT INTO financial_transactions(party_id,transaction_type,amount_minor,currency_code,
+                    """INSERT INTO financial_transactions(party_id,account_id,transaction_type,amount_minor,currency_code,
                        source_type,source_id,description,occurred_at,created_at)
-                       VALUES (?,'payment',?,?,?,?,?,?,?)""",
-                    (supplier_id, paid_minor, currency_code, "purchase_payment", str(purchase_id),
+                       VALUES (?,?,'payment',?,?,?,?,?,?,?)""",
+                    (supplier_id, account_id, paid_minor, currency_code, "purchase_payment", str(purchase_id),
                      f"پرداخت خرید {document_number}", document_date, now),
                 )
             connection.execute(
@@ -184,7 +186,7 @@ def post_purchase(
 def post_sale(
     connection: sqlite3.Connection, *, document_number: str, document_date: str,
     currency_code: str, lines: Iterable[dict], customer_id: int | None = None,
-    notes: str = "", paid_minor: int | None = None,
+    notes: str = "", paid_minor: int | None = None, account_id: int | None = None,
 ) -> int:
     """Post sale lines atomically and persist each line's historical COGS."""
     document_number = _text(document_number, "document_number")
@@ -273,11 +275,12 @@ def post_sale(
                      f"طلب فروش {document_number}", document_date, now),
                 )
             if paid_minor:
+                account_id = resolve_account(connection, account_id, currency_code)
                 connection.execute(
-                    """INSERT INTO financial_transactions(party_id,transaction_type,amount_minor,currency_code,
+                    """INSERT INTO financial_transactions(party_id,account_id,transaction_type,amount_minor,currency_code,
                        source_type,source_id,description,occurred_at,created_at)
-                       VALUES (?,'collection',?,?,?,?,?,?,?)""",
-                    (customer_id, paid_minor, currency_code, "sale_collection", str(sale_id),
+                       VALUES (?,?,'collection',?,?,?,?,?,?,?)""",
+                    (customer_id, account_id, paid_minor, currency_code, "sale_collection", str(sale_id),
                      f"دریافت فروش {document_number}", document_date, now),
                 )
             connection.execute(
