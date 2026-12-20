@@ -47,20 +47,15 @@
 
     <!-- کادر دوربین اسکن بارکد -->
     <main class="flex-1 flex flex-col items-center justify-center gap-gutter-lg my-gutter-lg">
-      <div class="w-full aspect-square rounded-lg bg-dark-surface-container-lowest border-2 border-brand-cyan/60 relative flex flex-col items-center justify-center p-gutter-xl overflow-hidden">
-        <!-- خط راهنمای اسکن -->
-        <div class="w-full h-0.5 bg-brand-cyan shadow-sm"></div>
-        <span class="material-symbols-outlined text-[48px] text-dark-on-surface-variant mt-gutter-md">barcode_scanner</span>
-        <p class="font-body text-body-md text-dark-on-surface-variant text-center mt-gutter-sm" data-design-text-token="body-md">بارکد برچسب کالا را درون کادر قرار دهید</p>
+      <div class="w-full aspect-square rounded-lg bg-dark-surface-container-lowest border-2 border-brand-cyan/60 relative flex flex-col items-center justify-center p-gutter-xl overflow-hidden gap-4">
+        <span class="material-symbols-outlined text-[48px] text-dark-on-surface-variant">photo_camera</span>
+        <p class="font-body text-body-md text-dark-on-surface-variant text-center">برای شناسایی بارکد، دکمه پایین را بزنید و از برچسب کالا عکس بگیرید.</p>
+        <input id="scan-file" type="file" accept="image/*" capture="environment" class="w-full text-sm text-dark-on-surface">
       </div>
 
-      <!-- بازخورد آخرین اسکن ارسال‌شده به دسکتاپ -->
-      <div id="scan-status-box" class="w-full p-gutter-md rounded-md bg-success-container text-on-success-container flex items-center justify-between gap-gutter-sm">
-        <div>
-          <p class="font-label text-label-md" data-design-text-token="label-md">بارکد به دسکتاپ ارسال شد</p>
-          <p class="font-mono text-mono-md tabular-nums mt-0.5" data-design-text-token="mono-md">626010420019</p>
-        </div>
-        <span class="material-symbols-outlined text-[24px]">check_circle</span>
+      <div id="scan-status-box" class="w-full p-gutter-md rounded-md bg-dark-surface-container text-dark-on-surface flex flex-col gap-2" role="status">
+        <p id="status" class="font-label text-label-md">نشست موقت آماده است؛ پس از عکس‌برداری، بارکد به دسکتاپ ارسال می‌شود.</p>
+        <p id="code" class="font-mono text-mono-md tabular-nums text-center" dir="ltr"></p>
       </div>
 
       <p class="font-body text-body-sm text-dark-on-surface-variant text-center" data-design-text-token="body-sm">
@@ -68,19 +63,12 @@
       </p>
     </main>
 
-    <!-- کنترل‌های ساده پایین -->
-    <footer class="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-dark-outline-variant/40">
-      <button type="button" class="flex-1 py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-md flex items-center justify-center gap-gutter-xs" data-design-text-token="label-md">
-        <span class="material-symbols-outlined text-[18px]">flashlight_on</span>
-        چراغ قوه
-      </button>
-      <button type="button" class="flex-1 py-gutter-sm rounded bg-dark-error-container text-dark-on-error-container font-label text-label-md flex items-center justify-center gap-gutter-xs" data-design-text-token="label-md">
-        <span class="material-symbols-outlined text-[18px]">link_off</span>
-        قطع اتصال
-      </button>
+    <!-- کنترل‌های پایین -->
+    <footer class="flex items-center justify-center gap-gutter-md pt-gutter-md border-t border-dark-outline-variant/40">
+      <span class="font-body text-body-sm text-dark-on-surface-variant text-center">پس از ارسال، تأیید قیمت و ثبت نهایی فروش فقط در نرم‌افزار دسکتاپ انجام می‌شود.</span>
     </footer>
 
   </div>
 
 
-<script>(()=>{const show=m=>{let n=document.getElementById('verag-demo-toast');if(!n){n=document.createElement('div');n.id='verag-demo-toast';n.setAttribute('role','status');n.style.cssText='position:fixed;z-index:99999;bottom:20px;left:20px;max-width:calc(100vw - 40px);padding:12px 16px;border-radius:12px;background:#17233b;color:#fff;box-shadow:0 8px 30px #0003;font:13px/1.8 Tahoma';document.body.appendChild(n)}n.textContent=m;n.style.display='block';clearTimeout(window.__veragDemoTimer);window.__veragDemoTimer=setTimeout(()=>n.style.display='none',3200)};document.addEventListener('click',e=>{const b=e.target.closest('button[data-demo-action],a[data-demo-action]');if(b)show(/دوربین|اسکن/.test(b.innerText||'')?'این صفحه نمونه طراحی است؛ دسترسی واقعی دوربین در مرحله توسعه پیاده‌سازی می‌شود.':'این کنترل در نمونه UI/UX نمایشی است و هنوز به هسته عملیاتی متصل نیست.')});document.querySelectorAll('button:not([onclick]):not([type=submit])').forEach(b=>{if(!b.closest('form')&&!b.closest('aside')&&b.id!=='toggle-sidebar-btn')b.dataset.demoAction='true'});document.querySelectorAll('a[href="#"]').forEach(a=>a.dataset.demoAction='true');document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();show('این فرم نمایشی است؛ ذخیره‌سازی واقعی در مرحله توسعه متصل می‌شود.')}))})();</script><script id="verag-mobile-navigation">(()=>{const root=document.querySelector('body>div[class*="min-h-"]');const aside=root?.querySelector(':scope>aside');const header=root?.querySelector(':scope>div.flex-1 header');if(!aside||!header||header.querySelector('.verag-mobile-menu'))return;const overlay=document.createElement('div');overlay.id='verag-mobile-overlay';document.body.appendChild(overlay);const btn=document.createElement('button');btn.type='button';btn.className='verag-mobile-menu';btn.setAttribute('aria-label','باز کردن منوی اصلی');btn.innerHTML='<span aria-hidden="true">☰</span><span>منو</span>';header.prepend(btn);const close=()=>{aside.removeAttribute('data-mobile-open');overlay.removeAttribute('data-visible');btn.setAttribute('aria-expanded','false')};btn.addEventListener('click',()=>{aside.setAttribute('data-mobile-open','true');overlay.setAttribute('data-visible','true');btn.setAttribute('aria-expanded','true')});overlay.addEventListener('click',close);aside.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));})();</script></body></html>
+<script src="/mobile-scanner.bundle.js"></script><script id="verag-mobile-navigation">(()=>{const root=document.querySelector('body>div[class*="min-h-"]');const aside=root?.querySelector(':scope>aside');const header=root?.querySelector(':scope>div.flex-1 header');if(!aside||!header||header.querySelector('.verag-mobile-menu'))return;const overlay=document.createElement('div');overlay.id='verag-mobile-overlay';document.body.appendChild(overlay);const btn=document.createElement('button');btn.type='button';btn.className='verag-mobile-menu';btn.setAttribute('aria-label','باز کردن منوی اصلی');btn.innerHTML='<span aria-hidden="true">☰</span><span>منو</span>';header.prepend(btn);const close=()=>{aside.removeAttribute('data-mobile-open');overlay.removeAttribute('data-visible');btn.setAttribute('aria-expanded','false')};btn.addEventListener('click',()=>{aside.setAttribute('data-mobile-open','true');overlay.setAttribute('data-visible','true');btn.setAttribute('aria-expanded','true')});overlay.addEventListener('click',close);aside.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));})();</script></body></html>
