@@ -59,7 +59,10 @@ class MobileScannerServer:
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Content-Length", str(len(body)))
-                self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+                self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+                self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
                 self.end_headers()
                 self.wfile.write(body)
 
@@ -99,6 +102,12 @@ class MobileScannerServer:
                     self._send(404, "application/json", b'{"ok":false}')
                     return
                 supplied = path.removeprefix("/api/scan/")
+                # Browser requests must be same-origin; reject cross-site submissions.
+                origin = self.headers.get("Origin")
+                host = self.headers.get("Host", "")
+                if not host or (origin and origin != f"http://{host}"):
+                    self._send(403, "application/json; charset=utf-8", b'{"ok":false,"error":"origin_rejected"}')
+                    return
                 with owner.lock:
                     valid = (
                         owner.token is not None
@@ -110,6 +119,8 @@ class MobileScannerServer:
                     self._send(410, "application/json; charset=utf-8", b'{"ok":false,"error":"session_expired"}')
                     return
                 try:
+                    if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                        raise ValueError("application/json required")
                     length = int(self.headers.get("Content-Length", "0"))
                     if length <= 0 or length > 4096:
                         raise ValueError("invalid payload size")
