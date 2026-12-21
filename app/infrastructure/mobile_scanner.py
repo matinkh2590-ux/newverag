@@ -162,12 +162,14 @@ class MobileScannerServer:
     def start_session(self, ttl_seconds: int = 180) -> dict[str, str | int]:
         if not 30 <= ttl_seconds <= 600:
             raise MobileScannerError("مدت نشست باید بین ۳۰ تا ۶۰۰ ثانیه باشد.")
+        address = self.advertised_host or self._local_ip()
+        # Bind only to the active LAN interface, never every network interface.
+        bind_host = address if self.host == "0.0.0.0" else self.host
         if self.server is None:
-            self.server = ThreadingHTTPServer((self.host, 0), self._make_handler())
+            self.server = ThreadingHTTPServer((bind_host, 0), self._make_handler())
             self.server.daemon_threads = True
             self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.thread.start()
-        address = self.advertised_host or self._local_ip()
         token = secrets.token_urlsafe(32)
         with self.lock:
             self.token = token
