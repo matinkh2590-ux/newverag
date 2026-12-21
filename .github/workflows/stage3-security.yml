@@ -3,7 +3,7 @@ on:
   push:
     branches: [stage3-hardening]
   pull_request:
-    branches: [stage3-hardening]
+    branches: [stage3-development]
   schedule:
     - cron: "23 4 * * 1"
   workflow_dispatch:
