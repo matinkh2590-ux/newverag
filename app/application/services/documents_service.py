@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+import re
 from typing import Iterable
 
 from app.application.services.finance_service import resolve_account
@@ -30,6 +31,23 @@ def _text(value: str, field: str) -> str:
     result = value.strip() if isinstance(value, str) else ""
     if not result:
         raise DocumentError(f"{field} is required")
+    return result
+
+def _iso_date(value: str, field: str) -> str:
+    result = _text(value, field)
+    try:
+        parsed = date.fromisoformat(result)
+    except ValueError as exc:
+        raise DocumentError(f"{field} must be a valid YYYY-MM-DD date") from exc
+    if parsed.isoformat() != result:
+        raise DocumentError(f"{field} must use YYYY-MM-DD format")
+    return result
+
+
+def _currency_code(value: str) -> str:
+    result = _text(value, "currency_code").upper()
+    if not re.fullmatch(r"[A-Z]{3}", result, flags=re.ASCII):
+        raise DocumentError("currency_code must be a three-letter ASCII code")
     return result
 
 
@@ -69,10 +87,8 @@ def post_purchase(
     Shared expense dictionaries require title and amount_minor.
     """
     document_number = _text(document_number, "document_number")
-    document_date = _text(document_date, "document_date")
-    currency_code = _text(currency_code, "currency_code").upper()
-    if len(currency_code) != 3:
-        raise DocumentError("currency_code must contain 3 characters")
+    document_date = _iso_date(document_date, "document_date")
+    currency_code = _currency_code(currency_code)
     line_inputs = list(lines)
     expense_inputs = list(shared_expenses)
     if not line_inputs:
@@ -190,10 +206,8 @@ def post_sale(
 ) -> int:
     """Post sale lines atomically and persist each line's historical COGS."""
     document_number = _text(document_number, "document_number")
-    document_date = _text(document_date, "document_date")
-    currency_code = _text(currency_code, "currency_code").upper()
-    if len(currency_code) != 3:
-        raise DocumentError("currency_code must contain 3 characters")
+    document_date = _iso_date(document_date, "document_date")
+    currency_code = _currency_code(currency_code)
     line_inputs = list(lines)
     if not line_inputs:
         raise DocumentError("sale requires at least one line")

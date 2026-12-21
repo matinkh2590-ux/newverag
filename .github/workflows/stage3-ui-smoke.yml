@@ -1,10 +1,12 @@
 name: Stage 3 UI runtime smoke tests
 on:
   push:
-    branches: [stage3-development]
+    branches: [stage3-hardening]
   pull_request:
     branches: [stage3-development]
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   ui-runtime:
     runs-on: ubuntu-latest

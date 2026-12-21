@@ -170,3 +170,24 @@ def test_walk_in_sale_cannot_leave_untracked_partial_receivable(db):
             paid_minor=300,
             lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 900}])
     assert connection.execute("SELECT COUNT(*) FROM sales_documents").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("bad_date", ["2026-02-30", "2026/12/20", "20-12-2026", ""])
+def test_purchase_rejects_invalid_document_dates(db, bad_date):
+    connection, supplier, _, variant = db
+    with pytest.raises(DocumentError, match="valid YYYY-MM-DD|is required"):
+        post_purchase(connection, document_number="P-BAD-DATE", supplier_id=supplier,
+            document_date=bad_date, currency_code="IRR",
+            lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 100}])
+
+
+@pytest.mark.parametrize("bad_currency", ["IR", "IRRR", "1R1", "ریال"])
+def test_sale_rejects_invalid_currency_codes(db, bad_currency):
+    connection, supplier, customer, variant = db
+    post_purchase(connection, document_number="P-CURRENCY", supplier_id=supplier,
+        document_date="2026-12-20", currency_code="IRR",
+        lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_cost_minor": 100}])
+    with pytest.raises(DocumentError, match="three-letter ASCII"):
+        post_sale(connection, document_number="S-BAD-CURRENCY", document_date="2026-12-20",
+            currency_code=bad_currency, customer_id=customer,
+            lines=[{"variant_id": variant, "quantity_micros": 1_000_000, "unit_price_minor": 200}])
