@@ -9,7 +9,7 @@ on:
       - "tailwind.config.cjs"
       - "package.json"
   pull_request:
-    branches: [stage3-hardening]
+    branches: [stage3-development]
   workflow_dispatch:
 permissions:
   contents: read
