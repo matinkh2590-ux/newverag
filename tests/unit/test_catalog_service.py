@@ -101,7 +101,7 @@ def test_variants_receive_unique_internal_codes_and_code128_barcodes(db):
 
 def test_product_bundle_keeps_external_barcode_and_adds_internal_code128(db):
     product_id, variant_id, barcode_id = create_product_bundle(
-        db, name="Bundle item", barcode="6260000000001", symbology="EAN13"
+        db, name="Bundle item", barcode="6260000000002", symbology="EAN13"
     )
     assert barcode_id is not None
     labels = db.execute(
@@ -109,7 +109,7 @@ def test_product_bundle_keeps_external_barcode_and_adds_internal_code128(db):
         (variant_id,),
     ).fetchall()
     assert [(row["barcode"], row["symbology"]) for row in labels] == [
-        ("6260000000001", "EAN13"),
+        ("6260000000002", "EAN13"),
         (labels[1]["barcode"], "CODE128"),
     ]
     assert labels[1]["barcode"].startswith("VRG-BC-")
