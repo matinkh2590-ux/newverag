@@ -186,3 +186,29 @@ def test_catalog_rejects_unsupported_barcode_symbology(db):
     variant_id = create_variant(db, product_id, title="Default")
     with pytest.raises(CatalogError, match="unsupported barcode symbology"):
         assign_barcode(db, variant_id, "CUSTOM-001", symbology="unsupported")
+
+
+@pytest.mark.parametrize(
+    ("symbology", "data", "expected"),
+    [
+        ("EAN13", "626000000000", "6260000000002"),
+        ("EAN8", "1234567", "12345678"),
+        ("UPCA", "03600029145", "036000291452"),
+    ],
+)
+def test_catalog_normalizes_retail_barcode_check_digits(db, symbology, data, expected):
+    product_id = create_product(db, name="Retail barcode")
+    variant_id = create_variant(db, product_id, title="Default")
+    assign_barcode(db, variant_id, data, symbology=symbology)
+    stored = db.execute(
+        "SELECT barcode FROM barcode_registry WHERE variant_id=? AND symbology=?",
+        (variant_id, symbology),
+    ).fetchone()["barcode"]
+    assert stored == expected
+
+
+def test_catalog_rejects_invalid_retail_barcode_check_digit(db):
+    product_id = create_product(db, name="Invalid EAN")
+    variant_id = create_variant(db, product_id, title="Default")
+    with pytest.raises(CatalogError, match="check digit is invalid"):
+        assign_barcode(db, variant_id, "6260000000001", symbology="EAN13")
