@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import json
 import sqlite3
+import threading
 from io import BytesIO
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -82,10 +83,21 @@ class DesktopApi:
         self.database_path = Path(database_path) if database_path else default_database_path()
         self.mobile_scanner = MobileScannerServer()
         self.window = None
+        self._schema_ready = False
+        self._schema_lock = threading.Lock()
 
     def _open(self) -> sqlite3.Connection:
         connection = connect(self.database_path)
-        apply_migrations(connection)
+        if self._schema_ready:
+            return connection
+        try:
+            with self._schema_lock:
+                if not self._schema_ready:
+                    apply_migrations(connection)
+                    self._schema_ready = True
+        except Exception:
+            connection.close()
+            raise
         return connection
 
     @staticmethod
