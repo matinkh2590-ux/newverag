@@ -16,6 +16,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: stage3-windows-package-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   windows-package:
     runs-on: windows-latest
