@@ -4,7 +4,7 @@
  const setLight=document.getElementById('set-light-btn'),setDark=document.getElementById('set-dark-btn');
  const fontButtons=appearance?[...appearance.querySelectorAll('button')].filter(b=>['کوچک','متوسط (پیش‌فرض)','بزرگ'].includes((b.textContent||'').trim())):[];
  const applyFontButton=appearance?[...appearance.querySelectorAll('button')].find(b=>(b.textContent||'').includes('اعمال اندازه قلم')):null;
- const appearanceStatus=el('p','text-sm');if(appearance)appearance.appendChild(appearanceStatus);
+ const appearanceStatus=document.createElement('p');appearanceStatus.className='text-sm';if(appearance)appearance.appendChild(appearanceStatus);
  let pendingFontScale='medium';
  const applyTheme=mode=>{const dark=mode==='dark';document.documentElement.classList.toggle('dark',dark);document.documentElement.classList.toggle('light',!dark);const icon=document.getElementById('theme-icon');if(icon)icon.textContent=dark?'light_mode':'dark_mode';};
  const selectFontScale=scale=>{pendingFontScale=scale;const selected=fontButtons.find(b=>(scale==='small'?'کوچک':scale==='medium'?'متوسط (پیش‌فرض)':'بزرگ')===(b.textContent||'').trim());fontButtons.forEach(b=>{const active=b===selected;b.classList.toggle('border-2',active);b.classList.toggle('border-light-primary',active);b.classList.toggle('bg-light-primary/5',active);b.classList.toggle('text-light-primary',active);b.classList.toggle('border',!active);b.classList.toggle('border-light-outline-variant',!active);b.classList.toggle('text-light-on-surface',!active)});};
