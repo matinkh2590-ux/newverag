@@ -220,6 +220,27 @@ if((await salesPage.evaluate(()=>window.__sales[0].lines[0].variant_id))!==8)thr
 await salesPage.close();
 
 
+const historyPage=await browser.newPage({viewport:{width:1440,height:960}});
+await historyPage.addInitScript(()=>{
+ window.pywebview={api:{
+  get_sales_history:async()=>({ok:true,items:[{id:7,document_number:'SAL-TEST-7',document_date:'2026-12-28',customer_name:'مشتری واقعی',total_minor:250000}]}),
+  get_sales_return_history:async()=>({ok:true,items:[]}),
+  get_sales_returnable_lines:async id=>({ok:true,items:[{sales_line_id:70,variant_id:8,product_name:'کالای ثبت‌شده',variant_title:'آبی',quantity_micros:1000000,line_total_minor:250000,available_quantity_micros:1000000}]}),
+  post_sales_return:async()=>({ok:true,return_id:1})
+ }};
+});
+await historyPage.route(/^https?:/,route=>route.abort());
+await historyPage.goto('file://'+path.join(root,'screens','sales-history','SalesInvoicesAndReturns.html'),{waitUntil:'domcontentloaded'});
+await historyPage.locator('#tab-invoices tbody tr').first().waitFor({state:'visible'});
+if(await historyPage.locator('#tab-invoices tbody tr').count()!==1)throw new Error('Real sales history was not rendered');
+await historyPage.getByRole('button',{name:'جزئیات'}).click();
+await historyPage.getByText('کالای ثبت‌شده').waitFor({state:'visible'});
+await historyPage.getByRole('button',{name:'ثبت مرجوعی این فاکتور'}).click();
+if(await historyPage.locator('#tab-returns').isHidden())throw new Error('Return tab did not open from the selected invoice');
+if(await historyPage.locator('#tab-returns select').first().inputValue()!=='7')throw new Error('Selected invoice was not carried into the return form');
+await historyPage.close();
+
+
 const reportsPage=await browser.newPage({viewport:{width:1440,height:960}});
 await reportsPage.addInitScript(()=>{
  window.__printReport=false;window.print=()=>{window.__printReport=true};
