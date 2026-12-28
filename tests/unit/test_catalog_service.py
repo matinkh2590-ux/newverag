@@ -1,7 +1,7 @@
 import sqlite3
 import pytest
 from app.application.services.catalog_service import (
-    CatalogError, assign_barcode, create_product, create_variant,
+    CatalogError, assign_barcode, create_product, create_product_bundle, create_variant,
     find_variant_by_barcode, get_stock_on_hand, retire_barcode, update_product,
 )
 from app.infrastructure.database.connection import connect
@@ -76,3 +76,40 @@ def test_stock_balance_is_derived_from_ledger(db):
            VALUES (?, -1000000, 'sale', 'test', '2', ?, ?)""",
         (variant_id, now, now))
     assert get_stock_on_hand(db, variant_id) == 2000000
+
+
+def test_variants_receive_unique_internal_codes_and_code128_barcodes(db):
+    product_id = create_product(db, name="Internal barcode item")
+    first = create_variant(db, product_id, title="First")
+    second = create_variant(db, product_id, title="Second")
+
+    codes = [row["variant_code"] for row in db.execute(
+        "SELECT variant_code FROM product_variants WHERE id IN (?,?) ORDER BY id",
+        (first, second),
+    ).fetchall()]
+    assert len(set(codes)) == 2
+    assert all(code and code.startswith("VRG-SKU-") for code in codes)
+
+    labels = db.execute(
+        "SELECT variant_id,barcode,symbology FROM barcode_registry WHERE variant_id IN (?,?) ORDER BY variant_id",
+        (first, second),
+    ).fetchall()
+    assert len(labels) == 2
+    assert len({row["barcode"] for row in labels}) == 2
+    assert all(row["symbology"] == "CODE128" for row in labels)
+
+
+def test_product_bundle_keeps_external_barcode_and_adds_internal_code128(db):
+    product_id, variant_id, barcode_id = create_product_bundle(
+        db, name="Bundle item", barcode="6260000000001", symbology="EAN13"
+    )
+    assert barcode_id is not None
+    labels = db.execute(
+        "SELECT barcode,symbology FROM barcode_registry WHERE variant_id=? ORDER BY id",
+        (variant_id,),
+    ).fetchall()
+    assert [(row["barcode"], row["symbology"]) for row in labels] == [
+        ("6260000000001", "EAN13"),
+        (labels[1]["barcode"], "CODE128"),
+    ]
+    assert labels[1]["barcode"].startswith("VRG-BC-")
