@@ -10,7 +10,7 @@
   'گزارش‌ها':[['فروش','reports/ReportsAndAnalytics.html#rep-sales'],['سود و زیان','reports/ReportsAndAnalytics.html#rep-pnl'],['هزینه‌ها','reports/ReportsAndAnalytics.html#rep-expenses'],['موجودی','reports/ReportsAndAnalytics.html#rep-inventory'],['عملکرد کالا','reports/ReportsAndAnalytics.html#rep-products'],['اشخاص','reports/ReportsAndAnalytics.html#rep-parties']],
   'تنظیمات':[['نام کسب‌وکار و اطلاعات نمایش','settings-backup/SettingsAndBackup.html#profile-settings'],['ظاهر و اندازه قلم','settings-backup/SettingsAndBackup.html#appearance'],['واحد پول','settings-backup/SettingsAndBackup.html#currency'],['پشتیبان‌گیری و بازیابی','settings-backup/SettingsAndBackup.html#backup'],['اشتراک و فعال‌سازی','settings-advanced/SettingsAndActivation.html#set-subscription']]
  };
- const labelOf=group=>{const node=group.querySelector(':scope > a, :scope > button');const span=node?.querySelector('span.flex.items-center > span:not(.material-symbols-outlined), span:first-child > span:not(.material-symbols-outlined)');return (span?.textContent||node?.textContent||'').trim().replace(/\s+/g,'')};
+ const labelOf=group=>{const node=group.querySelector(':scope > a, :scope > button');const span=node?.querySelector('span.flex.items-center > span:not(.material-symbols-outlined), span:first-child > span:not(.material-symbols-outlined)');return (span?.textContent||node?.textContent||'').trim().replace(/\s+/g,' ')};
  const initSidebar=()=>{
   document.querySelectorAll('.nav-group').forEach(group=>{
    const original=group.querySelector(':scope > a, :scope > button');if(!original)return;
