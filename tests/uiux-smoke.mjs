@@ -35,6 +35,11 @@ if(await priceInput.inputValue()!=='11000')throw new Error('Zero markup should p
 await percentInput.fill('30');
 if(await priceInput.inputValue()!=='13000')throw new Error('Per-sale markup edit did not recalculate suggested price');
 await priceInput.fill('14000');
+const quantityInput=pricingPage.locator('input[aria-label="تعداد فروش"]');
+await quantityInput.fill('');
+await pricingPage.getByRole('button',{name:'افزودن به فاکتور'}).click();
+if(await pricingPage.locator('table tbody tr').count()!==0)throw new Error('Blank sale quantity was incorrectly accepted');
+await quantityInput.fill('1');
 await pricingPage.getByRole('button',{name:'افزودن به فاکتور'}).click();
 await pricingPage.locator('table tbody tr').first().waitFor({state:'visible'});
 await pricingPage.locator('#vr-sale-submit').click();
