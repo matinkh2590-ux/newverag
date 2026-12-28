@@ -1,7 +1,7 @@
 (()=> {
  const route=(path,hash='')=>'../../screens/'+path+hash;
  const menus={
-  'داشبورد':[['نمای کلی','dashboard/Dashboard.html']],
+  'داشبورد':[['نمای کلی','dashboard/Dashboard.html'],['هشدارها','dashboard/Dashboard.html#alerts'],['فعالیت‌های اخیر','dashboard/Dashboard.html#activity']],
   'فروش':[['ثبت فروش جدید','new-sale/NewSaleAndBarcode.html'],['فاکتورها و مرجوعی‌ها','sales-history/SalesInvoicesAndReturns.html']],
   'کالا و موجودی':[['فهرست کالاها','products-inventory/ProductsAndInventory.html#tab-products'],['دسته‌بندی‌ها','products-inventory/ProductsAndInventory.html#tab-categories'],['تنوع کالاها','products-inventory/ProductsAndInventory.html#tab-variants'],['مدیریت بارکد','products-inventory/ProductsAndInventory.html#tab-barcodes'],['انبارها','products-inventory/ProductsAndInventory.html#tab-warehouses'],['گردش موجودی','products-inventory/ProductsAndInventory.html#tab-movements']],
   'خرید و تأمین':[['ثبت خرید','purchasing/PurchasingAndSuppliers.html#tab-new-purchase'],['تاریخچه خرید','purchasing/PurchasingAndSuppliers.html#tab-purchase-list'],['مرجوعی خرید','purchasing/PurchasingAndSuppliers.html#tab-purchase-return']],
