@@ -38,6 +38,18 @@ def _barcode_image_data_uri(value: str, symbology: str) -> str:
     if format_name is None:
         raise ValueError(f"unsupported barcode symbology: {symbology}")
     barcode_type = barcode.get_barcode_class(format_name)
+    if symbology in {"EAN13", "EAN8", "UPCA"}:
+        data_length, full_length = {"EAN13": (12, 13), "EAN8": (7, 8), "UPCA": (11, 12)}[symbology]
+        if len(value) == full_length and value.isdigit():
+            digits = value[:-1]
+            weights = (3, 1) if symbology == "UPCA" else (1, 3)
+            checksum = (10 - sum(int(digit) * weights[index % 2]
+                                 for index, digit in enumerate(digits)) % 10) % 10
+            if checksum != int(value[-1]):
+                raise ValueError(f"{symbology} check digit is invalid")
+            value = digits
+        elif len(value) != data_length or not value.isdigit():
+            raise ValueError(f"{symbology} requires {data_length} data digits or a valid full code")
     rendered = barcode_type(value, writer=SVGWriter())
     buffer = BytesIO()
     rendered.write(buffer, options={
