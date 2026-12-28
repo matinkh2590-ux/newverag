@@ -7,6 +7,8 @@ datas = [
     (str(root / "index.html"), "."),
     (str(root / "screens"), "screens"),
     (str(root / "assets"), "assets"),
+    # Original VERAG brand artwork exported from the approved Stitch design.
+    (str(root / "stitch_verag_business_desktop_ui_ux" / "brand_full_78dbe5.png"), "stitch_verag_business_desktop_ui_ux/brand_full_78dbe5.png"),
     # SQL migrations are runtime data read from the filesystem by the migration runner.
     (str(root / "app" / "infrastructure" / "database" / "migrations"), "app/infrastructure/database/migrations"),
 ]
