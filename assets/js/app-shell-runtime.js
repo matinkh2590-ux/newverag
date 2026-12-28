@@ -52,12 +52,12 @@
  const applyFontScale=scale=>{document.documentElement.dataset.fontScale=['small','medium','large'].includes(scale)?scale:'medium'};
  const currencyUnit=()=>document.documentElement.dataset.currencyUnit==='rial'?'rial':'toman';
  window.VeragMoney={
-  setUnit(unit){document.documentElement.dataset.currencyUnit=unit==='rial'?'rial':'toman'},
+  setUnit(unit){document.documentElement.dataset.currencyUnit=unit==='rial'?'rial':'toman';this.refreshLabels()},
   suffix(){return currencyUnit()==='rial'?'ریال':'تومان'},
   fromMinor(value){return Math.round((Number(value)||0)/(currencyUnit()==='toman'?10:1))},
   toMinor(value){return Math.round((Number(value)||0)*(currencyUnit()==='toman'?10:1))},
   formatMinor(value){return new Intl.NumberFormat('fa-IR').format(this.fromMinor(value))+' '+this.suffix()},
-  formatDisplay(value){return new Intl.NumberFormat('fa-IR').format(Math.round(Number(value)||0))+' '+this.suffix()}
+  formatDisplay(value){return new Intl.NumberFormat('fa-IR').format(Math.round(Number(value)||0))+' '+this.suffix()},\n  refreshLabels(){const suffix=this.suffix();const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=walker.nextNode()))if(/تومان|ریال/.test(n.nodeValue||''))n.nodeValue=n.nodeValue.replace(/تومان|ریال/g,suffix);document.querySelectorAll('input[placeholder],textarea[placeholder],input[aria-label]').forEach(x=>{if(/تومان|ریال/.test(x.placeholder))x.placeholder=x.placeholder.replace(/تومان|ریال/g,suffix);if(/تومان|ریال/.test(x.getAttribute('aria-label')||''))x.setAttribute('aria-label',x.getAttribute('aria-label').replace(/تومان|ریال/g,suffix))})}
  };
  const applyHashTab=()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return;const target=document.querySelector('[data-tab-target="'+CSS.escape(id)+'"]');if(target)target.click()};
  if(location.hash)window.addEventListener('DOMContentLoaded',()=>setTimeout(applyHashTab,0),{once:true});
