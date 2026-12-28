@@ -191,6 +191,7 @@ await salesPage.addInitScript(()=>{
   get_customers:async()=>({ok:true,items:[]}),
   get_accounts:async()=>({ok:true,items:[{id:1,account_name:'صندوق اصلی',balance_minor:0,is_active:true}]}),
   get_app_settings:async()=>({ok:true,settings:{target_profit_markup_percent:'20'}}),
+  create_party:async payload=>({ok:true,party_id:99}),
   get_variant_by_barcode:async code=>({ok:true,item:{variant_id:8,barcode:code}}),
   post_sale:async payload=>{window.__sales.push(payload);return {ok:true,document_id:88}}
  }};
@@ -199,6 +200,11 @@ await salesPage.route(/^https?:/,route=>route.abort());
 await salesPage.goto('file://'+path.join(root,'screens','new-sale','NewSaleAndBarcode.html'),{waitUntil:'domcontentloaded'});
 const saleBarcode=salesPage.locator('input[aria-label="بارکد کالا"]');
 await saleBarcode.waitFor({state:'visible'});
+await salesPage.getByRole('button',{name:/مشتری جدید/}).click();
+await salesPage.locator('input[placeholder="نام مشتری"]').fill('مشتری سریع');
+await salesPage.locator('input[placeholder="شماره تماس (اختیاری)"]').fill('09120000000');
+await salesPage.getByRole('button',{name:'ثبت مشتری'}).click();
+if(await salesPage.locator('#vr-sale-customer').inputValue()!=='99')throw new Error('Quick-add customer did not select the newly created customer');
 if(!(await saleBarcode.evaluate(node=>document.activeElement===node)))throw new Error('Sales barcode input is not focused on page load');
 await saleBarcode.fill('VRG-BC-00000008');
 await saleBarcode.press('Enter');
