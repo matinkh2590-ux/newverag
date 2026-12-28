@@ -18,7 +18,7 @@ def test_catalog_and_party_api_create_update_and_lookup(tmp_path):
         "attributes": {"color": "blue", "size": "32"},
         "purchase_price_minor": 12000,
         "sale_price_minor": 18000,
-        "barcode": "6261000000001",
+        "barcode": "6261000000009",
         "symbology": "EAN13",
     })
     assert created["ok"] is True
@@ -26,7 +26,7 @@ def test_catalog_and_party_api_create_update_and_lookup(tmp_path):
     assert products["ok"] is True
     item = products["items"][0]
     assert (item["product_name"], item["variant_title"], item["barcodes"]) == (
-        "شلوار جین", "آبی سایز ۳۲", "6261000000001"
+        "شلوار جین", "آبی سایز ۳۲", "6261000000009"
     )
     assert api.get_variant_by_barcode("6261000000001")["item"]["variant_id"] == created["variant_id"]
 
@@ -37,7 +37,7 @@ def test_catalog_and_party_api_create_update_and_lookup(tmp_path):
     })
     assert second["ok"] is True
     assert api.assign_barcode({
-        "variant_id": second["variant_id"], "barcode": "6261000000002", "symbology": "EAN13"
+        "variant_id": second["variant_id"], "barcode": "6261000000016", "symbology": "EAN13"
     })["ok"] is True
     assert len(api.get_variants()["items"]) == 2
 
