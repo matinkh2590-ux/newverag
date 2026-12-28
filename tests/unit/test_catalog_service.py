@@ -126,3 +126,27 @@ def test_variant_code_cannot_be_removed_during_edit(db):
         "SELECT variant_code FROM product_variants WHERE id=?", (variant_id,)
     ).fetchone()["variant_code"]
     assert before == after
+
+
+def test_variant_codes_and_barcodes_share_one_identifier_namespace(db):
+    first_product = create_product(db, name="First namespace item")
+    first_variant = create_variant(db, first_product, title="Default")
+    assign_barcode(db, first_variant, "SHARED-ID-001", symbology="CODE128")
+
+    second_product = create_product(db, name="Second namespace item")
+    with pytest.raises(CatalogError, match="already used"):
+        create_variant(
+            db, second_product, title="Duplicate code", variant_code="SHARED-ID-001"
+        )
+
+    second_variant = create_variant(db, second_product, title="Default")
+    first_code = db.execute(
+        "SELECT variant_code FROM product_variants WHERE id=?", (first_variant,)
+    ).fetchone()["variant_code"]
+    with pytest.raises(CatalogError, match="already used"):
+        assign_barcode(db, second_variant, first_code, symbology="CODE128")
+
+    with pytest.raises(CatalogError, match="already used"):
+        update_variant(
+            db, second_variant, title="Duplicate code", variant_code="SHARED-ID-001"
+        )
