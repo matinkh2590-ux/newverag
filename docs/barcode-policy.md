@@ -6,6 +6,7 @@
 - EAN-13, EAN-8, UPC-A and QR remain available for user-provided codes where appropriate.
 - Product codes and barcode values share one uniqueness namespace to avoid ambiguous scan results.
 - Retired barcode values are never reassigned.
+- EAN-13, EAN-8 and UPC-A values are stored in canonical full check-digit form, so the printed value and scanned value match exactly.
 - The scanner resolves both registered barcodes and the variant's internal product code.
 - The product list exposes only a compact barcode icon per variant. The icon opens the actual label preview, individual download and print flow.
 - The barcode management tab supports selecting multiple variants and printing all their active labels in one batch.
