@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -308,13 +309,21 @@ class DesktopApi:
             return self._error(exc)
 
     def save_app_setting(self, setting_key: str, setting_value: str) -> dict[str, Any]:
-        allowed = {"business_family", "business_occupation", "display_unit", "theme_mode"}
+        allowed = {"business_family", "business_occupation", "display_unit", "theme_mode", "target_profit_markup_percent"}
         if setting_key not in allowed or not isinstance(setting_value, str):
             return self._error(DocumentError("unsupported application setting"))
         if setting_key == "display_unit" and setting_value != "toman":
             return self._error(DocumentError("only toman display is currently supported"))
         if setting_key == "theme_mode" and setting_value not in {"light", "dark", "system"}:
             return self._error(DocumentError("theme_mode must be light, dark, or system"))
+        if setting_key == "target_profit_markup_percent":
+            try:
+                percent = Decimal(setting_value)
+            except (InvalidOperation, TypeError):
+                return self._error(DocumentError("target profit percentage must be a number"))
+            if not percent.is_finite() or percent < 0 or percent > 500:
+                return self._error(DocumentError("target profit percentage must be between 0 and 500"))
+            setting_value = format(percent.normalize(), "f")
         now = _now()
         try:
             with closing(self._open()) as connection:
