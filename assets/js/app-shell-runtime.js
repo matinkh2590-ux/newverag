@@ -7,6 +7,8 @@
    if(!trigger||!children)return;
    children.hidden=true;
    trigger.setAttribute('aria-expanded','false');
+   const initialIcon=trigger.querySelector('.material-symbols-outlined:last-child');
+   if(initialIcon)initialIcon.textContent='expand_more';
    trigger.addEventListener('click',()=>{
     const open=children.hidden;
     children.hidden=!open;
