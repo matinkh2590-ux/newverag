@@ -54,11 +54,12 @@
  };
  const init=async()=>{try{
   const api=await apiReady();const results=await Promise.all([api.get_suppliers(),api.get_variants(),api.get_accounts()]);
-  if(!results[0].ok||!results[1].ok||!results[2].ok)throw Error(results[0].error||results[1].error||results[2].error||'دریافت اطلاعات ناموفق بود');
-  state.variants=results[1].items;
-  account.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;account.appendChild(o)});
+  if(!results[0]?.ok||!results[1]?.ok)throw Error(results[0]?.error||results[1]?.error||'فهرست تأمین‌کنندگان یا کالاها دریافت نشد');
+  state.variants=Array.isArray(results[1].items)?results[1].items:[];
+  account.replaceChildren();if(results[2]?.ok)results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;account.appendChild(o)});
   supplier.replaceChildren();results[0].items.forEach(x=>{const o=el('option','',x.display_name);o.value=x.id;supplier.appendChild(o)});
   variant.replaceChildren();state.variants.forEach(x=>{const o=el('option','',x.product_name+' — '+x.variant_title);o.value=x.variant_id;variant.appendChild(o)});
+  if(!results[2]?.ok)status.textContent='فهرست حساب‌ها بارگذاری نشد؛ می‌توانید فاکتور را بدون پرداخت ثبت کنید.';
   const d=new Date();date.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');number.value='PUR-'+d.getFullYear()+'-'+String(d.getTime());const setPurchasePrice=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v)price.value=String(Math.round(v.purchase_price_minor/10))};variant.onchange=setPurchasePrice;setPurchasePrice();
   add.onclick=()=>{const l={variant_id:Number(variant.value),qty:Number(qty.value),price:Number(price.value),discount:Number(discount.value||0),specific:Number(specific.value||0)};
    if(!l.variant_id||l.qty<=0||l.price<0||l.discount<0||l.specific<0){status.textContent='مقادیر ردیف خرید معتبر نیست.';return}
@@ -68,6 +69,7 @@
   submit.onclick=async()=>{if(!state.lines.length){status.textContent='حداقل یک ردیف کالا اضافه کنید.';return}
    const total=state.lines.reduce((s,l)=>s+l.qty*l.price-l.discount+l.specific,0)+state.expenses.reduce((s,e)=>s+e.amount,0),payment=Number(paid.value||0);
    if(payment<0||payment>total){status.textContent='مبلغ پرداختی از جمع فاکتور بیشتر است.';return}
+   if(payment>0&&!account?.value){status.textContent='برای ثبت پرداخت، ابتدا یک حساب صندوق یا بانک ایجاد کنید.';return}
    if(!supplier.value){status.textContent='ابتدا تأمین‌کننده را انتخاب کنید.';return}
    if(payment>0&&!account?.value){status.textContent='برای ثبت پرداخت، ابتدا یک حساب صندوق یا بانک ایجاد کنید.';return}
    if(state.expenses.some(e=>!e.title.trim()||e.amount<=0)){status.textContent='عنوان و مبلغ هزینه‌های مشترک را تکمیل یا ردیف خالی را حذف کنید.';return}
