@@ -147,6 +147,48 @@ if(!(await barcodePage.evaluate(()=>window.__printCalled)))throw new Error('Batc
 await barcodePage.close();
 
 
+const purchasePage=await browser.newPage({viewport:{width:1440,height:960}});
+await purchasePage.addInitScript(()=>{
+ window.__purchases=[];
+ window.pywebview={api:{
+  get_suppliers:async()=>({ok:true,items:[{id:2,display_name:'تأمین‌کننده آزمون',party_type:'supplier'}]}),
+  get_variants:async()=>({ok:true,items:[{variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی',purchase_price_minor:90000,sale_price_minor:120000,quantity_micros:0}]}),
+  get_accounts:async()=>({ok:true,items:[{id:1,account_name:'صندوق اصلی',account_type:'cash',balance_minor:0,is_active:1}]}),
+  post_purchase:async payload=>{window.__purchases.push(payload);return {ok:true,document_id:77}}
+ }};
+});
+await purchasePage.route(/^https?:/,route=>route.abort());
+await purchasePage.goto('file://'+path.join(root,'screens','purchasing','PurchasingAndSuppliers.html'),{waitUntil:'domcontentloaded'});
+await purchasePage.locator('#vr-purchase-variant').waitFor({state:'visible'});
+await purchasePage.locator('#vr-purchase-supplier').selectOption('2');
+await purchasePage.locator('#vr-purchase-variant').selectOption('8');
+await purchasePage.locator('input[placeholder="قیمت خرید واحد (تومان)"]').fill('9000');
+await purchasePage.getByRole('button',{name:'افزودن کالا'}).click();
+await purchasePage.locator('#vr-purchase-submit').click();
+await purchasePage.waitForFunction(()=>window.__purchases?.length===1);
+const purchasePayload=await purchasePage.evaluate(()=>window.__purchases[0]);
+if(purchasePayload.supplier_id!==2||purchasePayload.lines[0].variant_id!==8)throw new Error('Purchase form did not submit the selected supplier and product');
+await purchasePage.close();
+
+
+const reportsPage=await browser.newPage({viewport:{width:1440,height:960}});
+await reportsPage.addInitScript(()=>{
+ window.__printReport=false;window.print=()=>{window.__printReport=true};
+ window.pywebview={api:{
+  get_reports:async()=>({ok:true,sales:{gross_sales_minor:100000,refund_minor:0,net_sales_minor:100000,document_count:1,units_sold_micros:1000000,units_returned_micros:0},financial:{net_revenue_minor:100000,cogs_minor:60000,expenses_minor:10000,purchase_return_variance_minor:0,inventory_loss_minor:0,inventory_gain_minor:0,net_profit_minor:30000,inventory_value_minor:40000},purchases:{},top_products:[{product_name:'کالا',variant_title:'اصلی',quantity_sold_micros:1000000,sales_minor:100000,cogs_minor:60000}]}),
+  get_inventory_report:async()=>({ok:true,summary:{variant_count:1,quantity_micros:1000000,inventory_value_minor:40000},items:[{product_name:'کالا',variant_title:'اصلی',quantity_micros:1000000,average_cost_minor:60000,inventory_value_minor:40000}]}),
+  get_expense_history:async()=>({ok:true,items:[]}),
+  get_party_balances:async()=>({ok:true,items:[]})
+ }};
+});
+await reportsPage.route(/^https?:/,route=>route.abort());
+await reportsPage.goto('file://'+path.join(root,'screens','reports','ReportsAndAnalytics.html'),{waitUntil:'domcontentloaded'});
+await reportsPage.getByRole('button',{name:/چاپ \/ پی‌دی‌اف/}).click();
+if(!(await reportsPage.evaluate(()=>window.__printReport)))throw new Error('Report print/PDF action is not connected');
+if(await reportsPage.getByRole('button',{name:/خروجی اکسل/}).isVisible())throw new Error('Unsupported Excel export is still presented as an available action');
+await reportsPage.close();
+
+
 const setupPage=await browser.newPage({viewport:{width:1440,height:960}});
 const setupCalls=[];
 await setupPage.exposeFunction('__recordSetupCall',(name,payload)=>setupCalls.push({name,payload}));
