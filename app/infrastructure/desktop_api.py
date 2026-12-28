@@ -514,7 +514,17 @@ class DesktopApi:
                        WHERE v.is_active=1 AND p.is_active=1
                        ORDER BY p.name, v.title, v.id"""
                 ).fetchall()
-                return {"ok": True, "items": [dict(row) for row in rows]}
+                items = []
+                for row in rows:
+                    item = dict(row)
+                    quantity = int(item["quantity_micros"])
+                    inventory_value = int(item["inventory_value_minor"])
+                    item["average_unit_cost_minor"] = (
+                        (2 * inventory_value * 1_000_000 + quantity) // (2 * quantity)
+                        if quantity > 0 else 0
+                    )
+                    items.append(item)
+                return {"ok": True, "items": items}
         except sqlite3.Error as exc:
             return self._error(exc)
 
