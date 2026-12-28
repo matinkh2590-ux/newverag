@@ -23,7 +23,7 @@ const finalMetrics=await page.evaluate(()=>({scrollWidth:document.documentElemen
 results.push({page:dir,viewport:name,...d,...finalMetrics,horizontalOverflow:finalMetrics.scrollWidth>finalMetrics.clientWidth||finalMetrics.bodyWidth>finalMetrics.clientWidth,brokenLocalLinks:broken,jsErrors:errors,mobileNavigation,sidebarCollapse,demoControl,screenshot});await page.close();}}
 
 // Exercise the sale-pricing flow against a deterministic desktop-bridge stub.
-const pricingPage=await browser.newPage({viewport:{width:1440,height:960}});
+const pricingPage=await browser.newPage({viewport:{width:1440,height:960}});const pricingErrors=[];pricingPage.on('pageerror',e=>pricingErrors.push(e.message));
 await pricingPage.addInitScript(()=>{window.__postedSales=[];window.__barcodeLookupCalls=[];window.pywebview={api:{
  get_variants:async()=>({ok:true,items:[{variant_id:7,product_name:'آزمایش',variant_title:'نسخه پایه',quantity_micros:1000000,inventory_value_minor:100000,average_unit_cost_minor:100000,sale_price_minor:110000}]}),
  get_customers:async()=>({ok:true,items:[]}),get_accounts:async()=>({ok:true,items:[]}),
@@ -37,7 +37,7 @@ await pricingPage.goto('file://'+pricingFile,{waitUntil:'domcontentloaded'});
 const percentInput=pricingPage.locator('input[aria-label="درصد سود هدف برای این معامله"]');
 const priceInput=pricingPage.locator('input[aria-label="قیمت فروش برای این معامله"]');
 await percentInput.waitFor({state:'visible'});
-await pricingPage.waitForFunction(()=>document.querySelector('input[aria-label="قیمت فروش برای این معامله"]')?.value==='12500',{timeout:5000});
+try{await pricingPage.waitForFunction(()=>document.querySelector('input[aria-label="قیمت فروش برای این معامله"]')?.value==='12500',null,{timeout:5000})}catch{const debug=await pricingPage.evaluate(()=>({status:[...document.querySelectorAll('[role="status"]')].map(x=>x.textContent),variantOptions:document.querySelectorAll('select option').length,hasMoney:!!window.VeragMoney,unit:document.documentElement.dataset.currencyUnit,base:window.VeragMoney?.fromMinor(100000)}));throw new Error('Sale pricing initialization failed: '+JSON.stringify(debug)+'; page errors: '+JSON.stringify(pricingErrors))}
 if(await percentInput.inputValue()!=='25')throw new Error('Business target markup was not loaded into the sale form');
 if(await priceInput.inputValue()!=='12500')throw new Error('Initial suggested price is not weighted-average cost plus target markup');
 await percentInput.fill('0');
