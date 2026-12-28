@@ -98,3 +98,34 @@ html, body { max-width: 100%; }
 html[data-font-scale="small"] { font-size:14px; }
 html[data-font-scale="medium"] { font-size:16px; }
 html[data-font-scale="large"] { font-size:18px; }
+
+
+/* Unified dark surface and typography tokens for every screen and runtime panel. */
+html.dark body { background:#0B1326 !important; color:#DAE2FD !important; }
+html.dark [class~="bg-light-background"] { background-color:#0B1326 !important; }
+html.dark [class~="bg-light-surface"], html.dark [class~="bg-light-surface-bright"],
+html.dark [class~="bg-light-surface-container-lowest"] { background-color:#171F33 !important; }
+html.dark [class~="bg-light-surface-container"], html.dark [class~="bg-light-surface-container-low"],
+html.dark [class~="bg-light-surface-container-high"] { background-color:#222A3D !important; }
+html.dark [class~="bg-light-surface-container-highest"] { background-color:#30384B !important; }
+html.dark [class~="bg-white"] { background-color:#171F33 !important; }
+html.dark [class~="text-light-on-background"], html.dark [class~="text-light-on-surface"],
+html.dark [class~="text-light-on-surface-variant"], html.dark [class~="text-slate-900"],
+html.dark [class~="text-gray-900"], html.dark [class~="text-gray-800"] { color:#DAE2FD !important; }
+html.dark [class~="text-light-on-surface-variant"] { color:#C3C6D6 !important; }
+html.dark [class~="text-light-primary"] { color:#B2C5FF !important; }
+html.dark [class~="text-light-on-primary"] { color:#002B73 !important; }
+html.dark [class~="text-light-on-primary-container"] { color:#D9E2FF !important; }
+html.dark [class~="bg-light-primary-container"] { background-color:#273653 !important; }
+html.dark [class~="border-light-outline"], html.dark [class~="border-light-outline-variant"],
+html.dark [class~="divide-light-outline-variant"] { border-color:#434C60 !important; }
+html.dark [class~="bg-light-primary"] { background-color:#B2C5FF !important; }
+html.dark input, html.dark select, html.dark textarea {
+ color:#DAE2FD !important; background-color:#171F33 !important; border-color:#434C60 !important; color-scheme:dark;
+}
+html.dark input::placeholder, html.dark textarea::placeholder { color:#AEB6CC !important; opacity:1; }
+html.dark option { color:#DAE2FD; background:#171F33; }
+html.dark table, html.dark th, html.dark td { border-color:#434C60; }
+html.dark .nav-group > .nav-children { background:rgba(34,42,61,.96); }
+html.dark .nav-group > .nav-children a { color:#C3C6D6; }
+html.dark .nav-group > .nav-children a:hover { background:#30384B; color:#FFFFFF; }
