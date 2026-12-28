@@ -201,6 +201,7 @@ def test_desktop_api_lists_generated_barcode_and_resolves_variant_code(tmp_path)
     assert labels["variant"]["product_name"] == "Generated code item"
     internal = next(item for item in labels["items"] if item["symbology"] == "CODE128")
     assert internal["barcode"].startswith("VRG-BC-")
+    assert internal["image_data_uri"].startswith("data:image/svg+xml;base64,")
 
     lookup = api.get_variant_by_barcode(internal["barcode"])
     assert lookup["ok"] is True
@@ -210,3 +211,17 @@ def test_desktop_api_lists_generated_barcode_and_resolves_variant_code(tmp_path)
     code_lookup = api.get_variant_by_barcode(product_code)
     assert code_lookup["ok"] is True
     assert code_lookup["item"]["variant_id"] == created["variant_id"]
+
+
+def test_desktop_api_renders_qr_label_as_local_png(tmp_path):
+    api = DesktopApi(tmp_path / "qr-barcode.sqlite3")
+    created = api.create_product({
+        "name": "QR item",
+        "variant_title": "Default",
+        "barcode": "VERAG-QR-TEST",
+        "symbology": "QR",
+    })
+    assert created["ok"] is True
+    labels = api.get_variant_barcodes(created["variant_id"])
+    qr = next(item for item in labels["items"] if item["barcode"] == "VERAG-QR-TEST")
+    assert qr["image_data_uri"].startswith("data:image/png;base64,")
