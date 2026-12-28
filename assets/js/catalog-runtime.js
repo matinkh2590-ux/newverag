@@ -63,7 +63,7 @@
   if(s.ok&&s.summary)mSummary.textContent='تعداد تنوع‌های دارای ارزش‌گذاری: '+s.summary.variant_count+' | تعداد موجودی: '+quantity(s.summary.quantity_micros)+' | ارزش موجودی: '+money(s.summary.inventory_value_minor);
   else if(!s.ok)errors.push('خلاصه موجودی: '+(s.error||'خطای دریافت'));
   if(!m.ok)errors.push('گردش موجودی: '+(m.error||'خطای دریافت'));
-  if(errors.length){pStatus.textContent='بخشی از اطلاعات بارگذاری نشد؛ عملیات ثبت همچنان فعال است. '+errors.join(' | ');pStatus.className='text-sm text-light-error'}
+  if(errors.length&&!pStatus.classList.contains('text-success')){pStatus.textContent='بخشی از اطلاعات بارگذاری نشد؛ عملیات ثبت همچنان فعال است. '+errors.join(' | ');pStatus.className='text-sm text-light-error'}
   return {ok:errors.length===0,errors};
  };
  const runAction=async(button,status,action)=>{
