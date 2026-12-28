@@ -167,6 +167,7 @@ def test_first_run_business_profile_and_app_settings(tmp_path):
     profile = api.get_business_profile()
     assert profile["profile"]["business_name"] == "فروشگاه آزمایشی"
     assert api.save_app_setting("display_unit", "toman")["ok"] is True
+    assert api.save_app_setting("display_unit", "rial")["ok"] is True
     assert api.save_app_setting("business_occupation", "پوشاک")["ok"] is True
     settings = api.get_app_settings()
     assert settings["settings"]["display_unit"] == "toman"
