@@ -280,7 +280,8 @@ await settingsPage.addInitScript(()=>{
  window.__savedSettings=[];
  window.pywebview={api:{
   get_business_profile:async()=>({ok:true,profile:{business_name:'فروشگاه آزمون'}}),
-  get_app_settings:async()=>({ok:true,settings:{theme_mode:'light',font_scale:'medium',display_unit:'toman'}}),\n  save_business_profile:async payload=>({ok:true,profile:payload}),
+  get_app_settings:async()=>({ok:true,settings:{theme_mode:'light',font_scale:'medium',display_unit:'toman'}}),
+  save_business_profile:async payload=>({ok:true,profile:payload}),
   save_app_setting:async(key,value)=>{window.__savedSettings.push({key,value});return {ok:true}},
   get_backup_history:async()=>({ok:true,items:[]}),
   create_database_backup:async()=>({ok:true,path:'backup.sqlite3'}),
