@@ -184,3 +184,29 @@ def test_target_profit_markup_setting_is_persistent_and_validated(tmp_path):
         assert result["ok"] is False
 
     assert api.get_app_settings()["settings"]["target_profit_markup_percent"] == "25.5"
+
+
+def test_desktop_api_lists_generated_barcode_and_resolves_variant_code(tmp_path):
+    api = DesktopApi(tmp_path / "generated-barcode.sqlite3")
+    created = api.create_product({
+        "name": "Generated code item",
+        "variant_title": "Default",
+        "purchase_price_minor": 1000,
+        "sale_price_minor": 1500,
+    })
+    assert created["ok"] is True
+
+    labels = api.get_variant_barcodes(created["variant_id"])
+    assert labels["ok"] is True
+    assert labels["variant"]["product_name"] == "Generated code item"
+    internal = next(item for item in labels["items"] if item["symbology"] == "CODE128")
+    assert internal["barcode"].startswith("VRG-BC-")
+
+    lookup = api.get_variant_by_barcode(internal["barcode"])
+    assert lookup["ok"] is True
+    assert lookup["item"]["variant_id"] == created["variant_id"]
+
+    product_code = labels["variant"]["variant_code"]
+    code_lookup = api.get_variant_by_barcode(product_code)
+    assert code_lookup["ok"] is True
+    assert code_lookup["item"]["variant_id"] == created["variant_id"]
