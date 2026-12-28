@@ -282,11 +282,6 @@ def create_product_bundle(
             "UPDATE product_variants SET variant_code=? WHERE id=?",
             (final_variant_code, variant_id),
         )
-        internal_barcode = _unique_internal_barcode(connection, variant_id)
-        connection.execute(
-            "INSERT INTO barcode_registry(variant_id,barcode,symbology,created_at) VALUES(?,?,?,?)",
-            (variant_id, internal_barcode, "CODE128", now),
-        )
         barcode_id = None
         if barcode:
             barcode_cursor = connection.execute(
@@ -294,6 +289,13 @@ def create_product_bundle(
                 (variant_id, barcode, symbology, now),
             )
             barcode_id = int(barcode_cursor.lastrowid)
+        internal_barcode = _unique_internal_barcode(connection, variant_id)
+        internal_cursor = connection.execute(
+            "INSERT INTO barcode_registry(variant_id,barcode,symbology,created_at) VALUES(?,?,?,?)",
+            (variant_id, internal_barcode, "CODE128", now),
+        )
+        if barcode_id is None:
+            barcode_id = int(internal_cursor.lastrowid)
         connection.execute(
             """INSERT INTO audit_log(event_type,entity_type,entity_id,event_payload,created_at)
                VALUES('product_bundle_created','product',?,?,?)""",
