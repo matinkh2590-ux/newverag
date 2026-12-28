@@ -42,4 +42,27 @@ if(posted.lines[0].unit_price_minor!==140000)throw new Error('Manual transaction
 if(posted.lines[0].quantity_micros!==1000000)throw new Error('Sale quantity was not preserved');
 await pricingPage.close();
 
+
+const barcodePage=await browser.newPage({viewport:{width:1440,height:960},acceptDownloads:true});
+await barcodePage.addInitScript(()=>{window.__printCalled=false;window.print=()=>{window.__printCalled=true};window.pywebview={api:{
+ get_products:async()=>({ok:true,items:[{product_id:1,variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',variant_code:'VRG-SKU-00000008',sku:'SKU-8',quantity_micros:2000000,purchase_price_minor:90000,sale_price_minor:120000,barcodes:'VRG-BC-00000008',product_active:1,variant_active:1}]}),
+ get_categories:async()=>({ok:true,items:[]}),
+ get_variants:async()=>({ok:true,items:[{variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی'}]}),
+ get_stock_movements:async()=>({ok:true,items:[]}),
+ get_inventory_summary:async()=>({ok:true,summary:{variant_count:1,quantity_micros:2000000,inventory_value_minor:180000}}),
+ get_variant_barcodes:async()=>({ok:true,variant:{variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',sale_price_minor:120000},items:[{barcode:'VRG-BC-00000008',symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]})
+}}});
+await barcodePage.route(/^https?:/,route=>route.abort());
+await barcodePage.goto('file://'+path.join(root,'screens','products-inventory','ProductsAndInventory.html'),{waitUntil:'domcontentloaded'});
+const barcodeIcon=barcodePage.locator('button[aria-label^="نمایش بارکد"]');
+await barcodeIcon.waitFor({state:'visible'});
+await barcodeIcon.click();
+await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
+if(!(await barcodePage.locator('#barcode-preview-list img').getAttribute('src')).startsWith('data:image/svg+xml;base64,'))throw new Error('Generated barcode preview was not displayed');
+await barcodePage.locator('#print-barcode-btn').click();
+if(!(await barcodePage.evaluate(()=>window.__printCalled)))throw new Error('Barcode print action was not invoked');
+await barcodePage.locator('#close-barcode-modal').click();
+if(await barcodePage.locator('#barcode-modal').isVisible())throw new Error('Barcode preview modal did not close');
+await barcodePage.close();
+
 await browser.close();fs.mkdirSync(path.join(root,'test-results'),{recursive:true});fs.writeFileSync(path.join(root,'test-results','uiux-smoke.json'),JSON.stringify(results,null,2));const failed=results.filter(r=>r.horizontalOverflow||r.brokenLocalLinks.length||r.jsErrors.length||r.dir!=='rtl'||r.lang!=='fa'||!r.localCssLoaded||r.mobileNavigation==='failed'||r.demoControl==='failed');console.log(JSON.stringify({tested:results.length,failed:failed.length,failures:failed},null,2));if(failed.length)process.exit(1);
