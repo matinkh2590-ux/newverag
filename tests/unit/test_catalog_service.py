@@ -2,7 +2,7 @@ import sqlite3
 import pytest
 from app.application.services.catalog_service import (
     CatalogError, assign_barcode, create_product, create_product_bundle, create_variant,
-    find_variant_by_barcode, get_stock_on_hand, retire_barcode, update_product,
+    find_variant_by_barcode, get_stock_on_hand, retire_barcode, update_product, update_variant,
 )
 from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
@@ -113,3 +113,16 @@ def test_product_bundle_keeps_external_barcode_and_adds_internal_code128(db):
         (labels[1]["barcode"], "CODE128"),
     ]
     assert labels[1]["barcode"].startswith("VRG-BC-")
+
+
+def test_variant_code_cannot_be_removed_during_edit(db):
+    product_id = create_product(db, name="Code preservation")
+    variant_id = create_variant(db, product_id, title="Default")
+    before = db.execute(
+        "SELECT variant_code FROM product_variants WHERE id=?", (variant_id,)
+    ).fetchone()["variant_code"]
+    update_variant(db, variant_id, title="Renamed", variant_code="")
+    after = db.execute(
+        "SELECT variant_code FROM product_variants WHERE id=?", (variant_id,)
+    ).fetchone()["variant_code"]
+    assert before == after
