@@ -9,6 +9,16 @@ class CatalogError(ValueError):
     """Invalid or conflicting catalog operation."""
 
 
+SUPPORTED_BARCODE_SYMBOLOGIES = frozenset({"EAN13", "EAN8", "UPCA", "CODE128", "QR"})
+
+
+def _validate_symbology(value: str) -> str:
+    normalized = _required_text(value, "symbology").upper()
+    if normalized not in SUPPORTED_BARCODE_SYMBOLOGIES:
+        raise CatalogError("unsupported barcode symbology")
+    return normalized
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -183,7 +193,7 @@ def assign_barcode(
     symbology: str,
 ) -> int:
     barcode = _required_text(barcode, "barcode")
-    symbology = _required_text(symbology, "symbology")
+    symbology = _validate_symbology(symbology)
     now = _now()
     with connection:
         if not connection.execute(
