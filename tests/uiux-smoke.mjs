@@ -124,7 +124,7 @@ await setupPage.locator('#business-name-input').fill('فروشگاه آزمون'
 await setupPage.locator('.occ-item').first().click();
 if(await setupPage.locator('#verag-demo-toast').count())throw new Error('Onboarding still exposes the demo-only control message');
 await setupPage.locator('#finish-setup-btn').click();
-await setupPage.waitForURL(/Dashboard\\.html$/,{timeout:5000});
+await setupPage.waitForURL(/Dashboard\.html$/,{timeout:5000});
 if(!setupCalls.some(c=>c.name==='profile'&&c.payload.business_name==='فروشگاه آزمون'))throw new Error('Onboarding did not persist the business profile');
 if(!setupCalls.some(c=>c.name==='setting'&&c.payload.key==='display_unit'&&c.payload.value==='toman'))throw new Error('Onboarding did not persist the display unit');
 if(!setupCalls.some(c=>c.name==='setting'&&c.payload.key==='business_occupation'))throw new Error('Onboarding did not persist the selected business occupation');
