@@ -12,26 +12,31 @@
  panel.appendChild(el('h2','font-headline text-headline-sm','وضعیت واقعی کسب‌وکار'));
  const cards=el('div','grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3');panel.appendChild(cards);
  const metric=label=>{const c=el('div','rounded border p-3 flex flex-col gap-1');c.appendChild(el('span','text-sm text-light-on-surface-variant',label));const v=el('strong','text-xl tabular-nums','—');c.appendChild(v);cards.appendChild(c);return v;};
- const dailySales=metric('فروش امروز'),monthSales=metric('فروش خالص ماه'),netProfit=metric('سود خالص ماه'),cash=metric('مانده صندوق و بانک');
+ const dailySales=metric('فروش امروز'),monthSales=metric('فروش خالص بازه'),netProfit=metric('سود خالص بازه'),cash=metric('مانده صندوق و بانک');
  const note=el('p','text-xs text-light-on-surface-variant');panel.appendChild(note);
  const links=el('div','flex flex-wrap gap-2');[['ثبت فروش','../new-sale/NewSaleAndBarcode.html'],['ثبت خرید','../purchasing/PurchasingAndSuppliers.html'],['مدیریت کالا','../products-inventory/ProductsAndInventory.html'],['اشخاص','../parties/PartiesAndLedger.html'],['امور مالی','../finance/FinanceAndAccounting.html']].forEach(([label,href])=>{const a=el('a','rounded border px-3 py-2 text-sm',label);a.href=href;links.appendChild(a)});panel.appendChild(links);
  panel.appendChild(el('h3','font-title text-title-md','آخرین فاکتورهای ثبت‌شده'));
  const recent=el('div','flex flex-col gap-2');panel.appendChild(recent);
  if(heading)heading.insertAdjacentElement('afterend',panel);else main.prepend(panel);
- const load=async()=>{try{
-  const api=await apiReady(),today=new Date(),end=iso(today),start=iso(new Date(today.getFullYear(),today.getMonth(),1));
-  const [d,f,a,p,s,b,inv]=await Promise.all([api.get_dashboard_summary(end),api.get_financial_summary(start,end,'IRR'),api.get_accounts('IRR'),api.get_party_balances('IRR'),api.get_sales_history(8),api.get_purchase_history(8),api.get_inventory_report()]);
+ const periodButtons=[...main.querySelectorAll('button')].filter(button=>['این ماه','۷ روز اخیر','امروز'].includes((button.textContent||'').trim()));
+ let selectedPeriod='month';
+ const rangeFor=period=>{const today=new Date(),end=iso(today);if(period==='today')return {start:end,end,label:'امروز'};if(period==='week'){const startDate=new Date(today.getFullYear(),today.getMonth(),today.getDate()-6);return {start:iso(startDate),end,label:'۷ روز اخیر'}}return {start:iso(new Date(today.getFullYear(),today.getMonth(),1)),end,label:'این ماه'}};
+ const load=async(period=selectedPeriod)=>{try{
+  selectedPeriod=period;const api=await apiReady(),today=new Date(),end=iso(today),range=rangeFor(period);
+  const [d,f,a,p,s,b,inv]=await Promise.all([api.get_dashboard_summary(end),api.get_financial_summary(range.start,range.end,'IRR'),api.get_accounts('IRR'),api.get_party_balances('IRR'),api.get_sales_history(8),api.get_purchase_history(8),api.get_inventory_report()]);
   for(const [name,r] of Object.entries({dashboard:d,finance:f,accounts:a,parties:p,sales:s,purchases:b,inventory:inv}))if(!r?.ok)throw new Error(r?.error||('دریافت '+name+' ناموفق بود.'));
   const accountBalance=a.items.reduce((v,x)=>v+Number(x.balance_minor||0),0);
   dailySales.textContent=money(d.sales_total_minor)+' · '+d.sales_count+' فاکتور';
   monthSales.textContent=money(f.summary.net_revenue_minor);
   netProfit.textContent=money(f.summary.net_profit_minor);
   cash.textContent=money(accountBalance);
-  note.textContent='موجودی: '+qty(inv.summary.quantity_micros)+' واحد · ارزش موجودی: '+money(inv.summary.inventory_value_minor)+' · مطالبات: '+money(p.items.reduce((v,x)=>v+Number(x.customer_balance_minor||0),0))+' · بدهی: '+money(p.items.reduce((v,x)=>v+Number(x.supplier_balance_minor||0),0));
+  note.textContent=range.label+' ('+range.start+' تا '+range.end+') · موجودی: '+qty(inv.summary.quantity_micros)+' واحد · ارزش موجودی: '+money(inv.summary.inventory_value_minor)+' · مطالبات: '+money(p.items.reduce((v,x)=>v+Number(x.customer_balance_minor||0),0))+' · بدهی: '+money(p.items.reduce((v,x)=>v+Number(x.supplier_balance_minor||0),0));
   recent.replaceChildren();
   const docs=[...s.items.map(x=>({...x,kind:'فروش',party:x.customer_name||'مشتری گذری'})),...b.items.map(x=>({...x,kind:'خرید',party:x.supplier_name||'—'}))].sort((x,y)=>String(y.document_date).localeCompare(String(x.document_date))||Number(y.id)-Number(x.id)).slice(0,8);
   if(!docs.length)recent.appendChild(el('p','text-sm text-light-on-surface-variant','هنوز فاکتوری ثبت نشده است.'));
   for(const x of docs)recent.appendChild(el('div','rounded border p-3 text-sm flex flex-wrap justify-between gap-2',x.document_number+' · '+x.kind+' · '+x.party+' · '+x.document_date+' · '+money(x.total_minor)));
- }catch(error){note.textContent='بارگذاری اطلاعات داشبورد ناموفق بود: '+(error?.message||'خطای نامشخص');}};
+  periodButtons.forEach(button=>{const label=(button.textContent||'').trim(),active=(period==='month'&&label==='این ماه')||(period==='week'&&label==='۷ روز اخیر')||(period==='today'&&label==='امروز');button.classList.toggle('bg-light-surface-container-lowest',active);button.classList.toggle('text-light-primary',active);button.classList.toggle('font-bold',active);button.classList.toggle('text-light-on-surface-variant',!active);button.setAttribute('aria-pressed',active?'true':'false')});
+ }catch(error){note.textContent='بارگذاری اطلاعات داشبورد ناموفق بود: '+(error?.message||'خطای نامشخص')}};
+ periodButtons.forEach(button=>button.addEventListener('click',()=>{const label=(button.textContent||'').trim();load(label==='امروز'?'today':label==='۷ روز اخیر'?'week':'month')}));
  load();
 })();
