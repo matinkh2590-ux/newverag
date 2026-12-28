@@ -72,3 +72,14 @@
   .nav-group > .nav-children { margin-right: 8px; }
   .verag-brand-logo { height:28px; max-width:132px; }
 }
+
+
+@media print {
+  html, body { width:100% !important; max-width:none !important; background:#fff !important; color:#111827 !important; }
+  #app-sidebar, .verag-no-print, .verag-mobile-menu, #verag-mobile-overlay { display:none !important; }
+  body>div[class*="min-h-"] { display:block !important; width:100% !important; min-height:0 !important; }
+  body>div[class*="min-h-"]>div.flex-1 { display:block !important; width:100% !important; }
+  main { width:100% !important; max-width:none !important; padding:0 !important; margin:0 !important; }
+  .tab-panel[hidden] { display:none !important; }
+  a { color:inherit !important; text-decoration:none !important; }
+}
