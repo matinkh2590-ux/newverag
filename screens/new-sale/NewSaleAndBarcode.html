@@ -37,7 +37,7 @@
     <aside id="app-sidebar" class="w-64 shrink-0 min-h-[1024px] bg-sidebar text-on-sidebar flex flex-col border-l border-sidebar-hover select-none" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <div class="h-14 px-gutter-lg flex items-center justify-between border-b border-sidebar-hover">
         <div class="flex items-center gap-gutter-sm overflow-hidden">
-          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1VEYO-Ovu6plFKFDH8NXJs9kMJpcUoR4kv5vhIJmyP2JaySKlK7ePIYkMfPzkjJnvXQHg8wIP9YFu-Fx-VGZRZ0sGTjOmAL5T8UcK7q1etCWjOx63KVViM-f4VS3umU2St2XmX4eYpNaVgxXp9GZzt7yTxJaU1zw9t_246l2MrMvW6SAacPoGjxh70ThchAaYBqu4Z7zrfeRGS6Wj1dUh3OEPwFkD7B30i6z-ZX2S_A7psXigpsjw" alt="وراگ بیزینس" class="h-7 w-auto object-contain bg-light-surface-bright rounded px-1.5 py-0.5 shrink-0">
+          <img src="../../stitch_verag_business_desktop_ui_ux/brand_full_78dbe5.png/screen.png" alt="وراگ بیزینس" class="h-7 w-auto object-contain bg-light-surface-bright rounded px-1.5 py-0.5 shrink-0 verag-brand-logo">
           <span class="font-headline text-title-md text-on-sidebar truncate" data-design-text-token="title-md">وراگ بیزینس</span>
         </div>
         <button type="button" aria-label="جمع‌کردن منو" class="p-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover">
@@ -151,7 +151,7 @@
                   <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">اسکن بارکد (USB) یا جستجوی نام کالا و تنوع</span>
                   <div class="relative flex items-center">
                     <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute right-3 pointer-events-none">barcode_scanner</span>
-                    <input type="text" placeholder="بارکدخوان آماده دریافت است... (مثال: 626010420019)" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pr-10 pl-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                    <input type="text" placeholder="بارکد کالا را اسکن یا وارد کنید" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pr-10 pl-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
                   </div>
                 </label>
                 <div class="md:col-span-4 flex items-center gap-gutter-sm">
@@ -179,7 +179,7 @@
                 <tbody class="divide-y divide-light-outline-variant/30">
                   <tr class="hover:bg-light-surface-container-low/50">
                     <td class="px-gutter-lg py-gutter-md">
-                      <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">پیراهن کتان مردانه</p>
+                      <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">—</p>
                       <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">سرمه‌ای • سایز L</p>
                     </td>
                     <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">626010420019</td>
@@ -284,19 +284,19 @@
       <div class="grid grid-cols-2 gap-gutter-md p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-high">
         <div>
           <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">نام کالا</span>
-          <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">پیراهن کتان مردانه</p>
+          <p id="confirm-product-name" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">پیراهن کتان مردانه</p>
         </div>
         <div>
           <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">تنوع کالا</span>
-          <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">سرمه‌ای — سایز L</p>
+          <p id="confirm-variant-name" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">—</p>
         </div>
         <div>
           <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">بارکد</span>
-          <p class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="mono-md">626010420019</p>
+          <p id="confirm-barcode" class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="mono-md">—</p>
         </div>
         <div>
           <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">موجودی قابل فروش</span>
-          <p class="font-label text-label-md text-success tabular-nums" data-design-text-token="label-md">۱۴ عدد در انبار مرکزی</p>
+          <p id="confirm-stock" class="font-label text-label-md text-success tabular-nums" data-design-text-token="label-md">—</p>
         </div>
       </div>
 
@@ -304,11 +304,11 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
         <div class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">بهای تمام‌شده تاریخی (غیرقابل ویرایش)</span>
-          <div class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant/50 bg-light-surface-dim/50 font-title text-title-md text-light-on-surface-variant tabular-nums" data-design-text-token="title-md">۸۵۰,۰۰۰ تومان</div>
+          <div class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant/50 bg-light-surface-dim/50 font-title text-title-md text-light-on-surface-variant tabular-nums" id="confirm-cost" data-design-text-token="title-md">—</div>
         </div>
         <div class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">قیمت فروش فعلی پایه</span>
-          <div class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant/50 bg-light-surface-dim/50 font-title text-title-md text-light-on-surface-variant tabular-nums" data-design-text-token="title-md">۱,۲۵۰,۰۰۰ تومان</div>
+          <div class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant/50 bg-light-surface-dim/50 font-title text-title-md text-light-on-surface-variant tabular-nums" id="confirm-base-price" data-design-text-token="title-md">—</div>
         </div>
 
         <label class="flex flex-col gap-gutter-xs">
@@ -322,17 +322,17 @@
 
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">تعداد</span>
-          <input type="number" value="1" min="1" max="14" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums">
+          <input id="confirm-qty-input" type="number" value="1" min="0.001" step="0.001" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums">
         </label>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">تخفیف ردیف (تومان)</span>
-          <input type="number" value="0" min="0" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums">
+          <input id="confirm-discount-input" type="number" value="0" min="0" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums">
         </label>
       </div>
 
       <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/40">
         <button id="cancel-confirm-btn" type="button" class="px-gutter-lg py-gutter-sm rounded border border-light-outline-variant text-light-on-surface font-label text-label-lg" data-design-text-token="label-lg">انصراف</button>
-        <button id="submit-confirm-btn" type="button" class="px-gutter-xl py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary-container" data-design-text-token="label-lg">تأیید و ثبت فروش</button>
+        <button id="submit-confirm-btn" type="button" class="px-gutter-xl py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary-container" data-design-text-token="label-lg">تأیید و افزودن به فاکتور</button>
       </footer>
     </div>
   </div>

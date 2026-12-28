@@ -56,6 +56,16 @@ def test_financial_summary_calculates_net_profit_without_double_counting_cash_pa
     assert data["cash_out_minor"] == 100
 
 
+def test_finance_rejects_noncanonical_dates_and_non_ascii_currency_codes(db):
+    _, connection, _, _ = db
+    with pytest.raises(FinanceError, match="currency_code"):
+        record_expense(connection, amount_minor=10, currency_code="ÄRR",
+            occurred_on="2026-12-20", description="Invalid currency")
+    with pytest.raises(FinanceError, match="YYYY-MM-DD"):
+        record_expense(connection, amount_minor=10, currency_code="IRR",
+            occurred_on="20261220", description="Noncanonical date")
+
+
 def test_expense_requires_positive_amount_and_description(db):
     _, connection, _, _ = db
     with pytest.raises(FinanceError, match="positive integer"):

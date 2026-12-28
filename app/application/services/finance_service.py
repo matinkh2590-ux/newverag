@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
+import re
 from datetime import date, datetime, timezone
 
 
@@ -43,7 +44,7 @@ def create_financial_account(
         raise FinanceError("account_name is required")
     if account_type not in {"cash", "bank", "card"}:
         raise FinanceError("account_type must be cash, bank, or card")
-    if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
+    if not isinstance(currency_code, str) or not re.fullmatch(r"[A-Za-z]{3}", currency_code, flags=re.ASCII):
         raise FinanceError("currency_code must be a 3-letter code")
     if isinstance(opening_balance_minor, bool) or not isinstance(opening_balance_minor, int) or opening_balance_minor < 0:
         raise FinanceError("opening_balance_minor must be a non-negative integer")
@@ -73,14 +74,16 @@ def record_expense(
     account_id: int | None = None,
 ) -> int:
     amount_minor = _positive_int(amount_minor, "amount_minor")
-    if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
+    if not isinstance(currency_code, str) or not re.fullmatch(r"[A-Za-z]{3}", currency_code, flags=re.ASCII):
         raise FinanceError("currency_code must be a 3-letter code")
     if not isinstance(occurred_on, str):
         raise FinanceError("occurred_on must use YYYY-MM-DD format")
     try:
-        date.fromisoformat(occurred_on)
+        parsed_date = date.fromisoformat(occurred_on)
     except ValueError as exc:
         raise FinanceError("occurred_on must use YYYY-MM-DD format") from exc
+    if parsed_date.isoformat() != occurred_on:
+        raise FinanceError("occurred_on must use YYYY-MM-DD format")
     if not isinstance(description, str) or not description.strip():
         raise FinanceError("description is required")
     if party_id is not None:
@@ -120,14 +123,16 @@ def record_settlement(
         raise FinanceError("transaction_type must be collection, payment, or refund")
     party_id = _positive_int(party_id, "party_id")
     amount_minor = _positive_int(amount_minor, "amount_minor")
-    if not isinstance(currency_code, str) or len(currency_code) != 3 or not currency_code.isalpha():
+    if not isinstance(currency_code, str) or not re.fullmatch(r"[A-Za-z]{3}", currency_code, flags=re.ASCII):
         raise FinanceError("currency_code must be a 3-letter code")
     if not isinstance(occurred_on, str):
         raise FinanceError("occurred_on must use YYYY-MM-DD format")
     try:
-        date.fromisoformat(occurred_on)
+        parsed_date = date.fromisoformat(occurred_on)
     except ValueError as exc:
         raise FinanceError("occurred_on must use YYYY-MM-DD format") from exc
+    if parsed_date.isoformat() != occurred_on:
+        raise FinanceError("occurred_on must use YYYY-MM-DD format")
     if not isinstance(description, str) or not description.strip():
         raise FinanceError("description is required")
 

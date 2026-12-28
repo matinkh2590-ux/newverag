@@ -19,7 +19,7 @@
     <aside id="app-sidebar" class="w-64 shrink-0 min-h-[1024px] bg-sidebar text-on-sidebar flex flex-col border-l border-sidebar-hover select-none" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <div class="h-14 px-gutter-lg flex items-center justify-between border-b border-sidebar-hover">
         <div class="flex items-center gap-gutter-sm overflow-hidden">
-          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1VEYO-Ovu6plFKFDH8NXJs9kMJpcUoR4kv5vhIJmyP2JaySKlK7ePIYkMfPzkjJnvXQHg8wIP9YFu-Fx-VGZRZ0sGTjOmAL5T8UcK7q1etCWjOx63KVViM-f4VS3umU2St2XmX4eYpNaVgxXp9GZzt7yTxJaU1zw9t_246l2MrMvW6SAacPoGjxh70ThchAaYBqu4Z7zrfeRGS6Wj1dUh3OEPwFkD7B30i6z-ZX2S_A7psXigpsjw" alt="وراگ بیزینس" class="h-7 w-auto object-contain bg-light-surface-bright rounded px-1.5 py-0.5 shrink-0">
+          <img src="../../stitch_verag_business_desktop_ui_ux/brand_full_78dbe5.png/screen.png" alt="وراگ بیزینس" class="h-7 w-auto object-contain bg-light-surface-bright rounded px-1.5 py-0.5 shrink-0 verag-brand-logo">
           <span class="font-headline text-title-md text-on-sidebar truncate" data-design-text-token="title-md">وراگ بیزینس</span>
         </div>
         <button type="button" aria-label="جمع‌کردن منو" class="p-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover">
@@ -100,7 +100,7 @@
           <div class="flex flex-wrap items-center gap-gutter-sm">
             <span class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm" data-design-text-token="label-sm">
               <span class="material-symbols-outlined text-[16px]">info</span>
-              نمایش ارقام نمونه آزمایشی در کنار اسناد مالی متصل
+              گزارش‌ها بر اساس اسناد واقعی ثبت‌شده در این کسب‌وکار محاسبه می‌شوند.
             </span>
           </div>
         </div>
@@ -117,7 +117,7 @@
               <input type="text" value="۱۴۰۵/۰۹/۲۹" class="w-32 rounded border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-high font-body text-body-sm tabular-nums">
             </label>
             <select class="rounded border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-high font-body text-body-sm">
-              <option>کل شعبه (فروشگاه سپهر)</option>
+              <option>همه اطلاعات ثبت‌شده</option>
               <option>انبار مرکزی</option>
             </select>
             <button type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">اعمال فیلتر</button>
@@ -173,7 +173,7 @@
 
           <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-gutter-lg flex flex-col gap-gutter-md">
             <div class="flex items-center justify-between">
-              <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">روند فروش هفتگی (آذر ۱۴۰۵ — داده نمونه آزمایشی)</h2>
+              <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">روند فروش</h2>
               <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">مقایسه فروش نقدی و کارت‌خوان</span>
             </div>
             <div class="grid grid-cols-4 gap-gutter-md items-end h-44 pt-4 px-gutter-md border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
@@ -246,7 +246,7 @@
 
         <!-- ==================== ۵. گزارش عملکرد کالاها ==================== -->
         <section id="rep-products" class="tab-panel rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-gutter-lg flex flex-col gap-gutter-md" hidden>
-          <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">پرفروش‌ترین کالاها و تنوع‌ها (داده نمونه)</h2>
+          <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">پرفروش‌ترین کالاها و تنوع‌ها</h2>
           <table class="w-full text-right border-collapse">
             <thead class="bg-light-surface-container-low dark:bg-dark-surface-container-high border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
               <tr>
@@ -287,12 +287,6 @@
 
   <script>
     (function () {
-      const htmlEl = document.documentElement;
-      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
-        const isDark = htmlEl.classList.toggle('dark');
-        htmlEl.classList.toggle('light', !isDark);
-        document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
-      });
 
       const tabPanels = document.querySelectorAll('.tab-panel');
       const mainTabs = document.querySelectorAll('.main-tab');

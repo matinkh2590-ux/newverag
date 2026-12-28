@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import base64
 import json
 import sqlite3
+import threading
+from io import BytesIO
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -17,6 +21,46 @@ from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
 from app.infrastructure.mobile_scanner import MobileScannerError, MobileScannerServer
 from app.infrastructure.backup_service import BackupError, create_backup, list_backups, restore_backup
+
+
+def _barcode_image_data_uri(value: str, symbology: str) -> str:
+    """Render a printable barcode locally; no external image service is used."""
+    if symbology == "QR":
+        import qrcode
+        image = qrcode.make(value, box_size=6, border=2)
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+        return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+    import barcode
+    from barcode.writer import SVGWriter
+    formats = {"EAN13": "ean13", "EAN8": "ean8", "UPCA": "upc", "CODE128": "code128"}
+    format_name = formats.get(symbology)
+    if format_name is None:
+        raise ValueError(f"unsupported barcode symbology: {symbology}")
+    barcode_type = barcode.get_barcode_class(format_name)
+    if symbology in {"EAN13", "EAN8", "UPCA"}:
+        data_length, full_length = {"EAN13": (12, 13), "EAN8": (7, 8), "UPCA": (11, 12)}[symbology]
+        if len(value) == full_length and value.isdigit():
+            digits = value[:-1]
+            weights = (3, 1) if symbology == "UPCA" else (1, 3)
+            checksum = (10 - sum(int(digit) * weights[index % 2]
+                                 for index, digit in enumerate(digits)) % 10) % 10
+            if checksum != int(value[-1]):
+                raise ValueError(f"{symbology} check digit is invalid")
+            value = digits
+        elif len(value) != data_length or not value.isdigit():
+            raise ValueError(f"{symbology} requires {data_length} data digits or a valid full code")
+    rendered = barcode_type(value, writer=SVGWriter())
+    buffer = BytesIO()
+    rendered.write(buffer, options={
+        "module_width": 0.22,
+        "module_height": 12.0,
+        "font_size": 8,
+        "text_distance": 2,
+        "quiet_zone": 2,
+    })
+    return "data:image/svg+xml;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
 def default_database_path() -> Path:
@@ -39,10 +83,21 @@ class DesktopApi:
         self.database_path = Path(database_path) if database_path else default_database_path()
         self.mobile_scanner = MobileScannerServer()
         self.window = None
+        self._schema_ready = False
+        self._schema_lock = threading.Lock()
 
     def _open(self) -> sqlite3.Connection:
         connection = connect(self.database_path)
-        apply_migrations(connection)
+        if self._schema_ready:
+            return connection
+        try:
+            with self._schema_lock:
+                if not self._schema_ready:
+                    apply_migrations(connection)
+                    self._schema_ready = True
+        except Exception:
+            connection.close()
+            raise
         return connection
 
     @staticmethod
@@ -308,13 +363,23 @@ class DesktopApi:
             return self._error(exc)
 
     def save_app_setting(self, setting_key: str, setting_value: str) -> dict[str, Any]:
-        allowed = {"business_family", "business_occupation", "display_unit", "theme_mode"}
+        allowed = {"business_family", "business_occupation", "display_unit", "theme_mode", "target_profit_markup_percent", "font_scale"}
         if setting_key not in allowed or not isinstance(setting_value, str):
             return self._error(DocumentError("unsupported application setting"))
-        if setting_key == "display_unit" and setting_value != "toman":
-            return self._error(DocumentError("only toman display is currently supported"))
+        if setting_key == "display_unit" and setting_value not in {"toman", "rial"}:
+            return self._error(DocumentError("display_unit must be toman or rial"))
         if setting_key == "theme_mode" and setting_value not in {"light", "dark", "system"}:
             return self._error(DocumentError("theme_mode must be light, dark, or system"))
+        if setting_key == "font_scale" and setting_value not in {"small", "medium", "large"}:
+            return self._error(DocumentError("font_scale must be small, medium, or large"))
+        if setting_key == "target_profit_markup_percent":
+            try:
+                percent = Decimal(setting_value)
+            except (InvalidOperation, TypeError):
+                return self._error(DocumentError("target profit percentage must be a number"))
+            if not percent.is_finite() or percent < 0 or percent > 500:
+                return self._error(DocumentError("target profit percentage must be between 0 and 500"))
+            setting_value = format(percent.normalize(), "f")
         now = _now()
         try:
             with closing(self._open()) as connection:
@@ -417,6 +482,39 @@ class DesktopApi:
         except sqlite3.Error as exc:
             return self._error(exc)
 
+    def get_variant_barcodes(self, variant_id: int) -> dict[str, Any]:
+        if isinstance(variant_id, bool) or not isinstance(variant_id, int) or variant_id < 1:
+            return self._error(CatalogError("variant_id must be a positive integer"))
+        try:
+            with closing(self._open()) as connection:
+                variant = connection.execute(
+                    """SELECT v.id AS variant_id,p.name AS product_name,v.title AS variant_title,
+                              v.variant_code,v.sale_price_minor
+                       FROM product_variants v JOIN products p ON p.id=v.product_id
+                       WHERE v.id=? AND v.is_active=1 AND p.is_active=1""",
+                    (variant_id,),
+                ).fetchone()
+                if variant is None:
+                    raise CatalogError("active variant not found")
+                rows = connection.execute(
+                    """SELECT barcode,symbology FROM barcode_registry
+                       WHERE variant_id=? AND retired_at IS NULL ORDER BY id""",
+                    (variant_id,),
+                ).fetchall()
+                items = [dict(row) for row in rows]
+                if not items and variant["variant_code"]:
+                    items.append({"barcode": variant["variant_code"], "symbology": "CODE128"})
+                for item in items:
+                    try:
+                        item["image_data_uri"] = _barcode_image_data_uri(
+                            item["barcode"], item["symbology"]
+                        )
+                    except Exception as exc:
+                        item["render_error"] = str(exc)
+                return {"ok": True, "variant": dict(variant), "items": items}
+        except (CatalogError, sqlite3.Error) as exc:
+            return self._error(exc)
+
     def get_variants(self) -> dict[str, Any]:
         try:
             with self._open() as connection:
@@ -430,7 +528,17 @@ class DesktopApi:
                        WHERE v.is_active=1 AND p.is_active=1
                        ORDER BY p.name, v.title, v.id"""
                 ).fetchall()
-                return {"ok": True, "items": [dict(row) for row in rows]}
+                items = []
+                for row in rows:
+                    item = dict(row)
+                    quantity = int(item["quantity_micros"])
+                    inventory_value = int(item["inventory_value_minor"])
+                    item["average_unit_cost_minor"] = (
+                        (2 * inventory_value * 1_000_000 + quantity) // (2 * quantity)
+                        if quantity > 0 else 0
+                    )
+                    items.append(item)
+                return {"ok": True, "items": items}
         except sqlite3.Error as exc:
             return self._error(exc)
 
@@ -494,17 +602,22 @@ class DesktopApi:
             with closing(self._open()) as connection:
                 row = connection.execute(
                     """SELECT v.id AS variant_id, v.product_id, p.name AS product_name,
-                              v.title AS variant_title, v.variant_code, b.barcode,
+                              v.title AS variant_title, v.variant_code,
+                              COALESCE(b.barcode,v.variant_code) AS barcode,
+                              COALESCE(b.symbology,'CODE128') AS symbology,
                               v.purchase_price_minor, v.sale_price_minor,
                               COALESCE(s.quantity_micros,0) AS quantity_micros,
                               COALESCE(s.inventory_value_minor,0) AS inventory_value_minor
-                       FROM barcode_registry b
-                       JOIN product_variants v ON v.id=b.variant_id
+                       FROM product_variants v
                        JOIN products p ON p.id=v.product_id
+                       LEFT JOIN barcode_registry b ON b.variant_id=v.id
+                            AND b.barcode=? AND b.retired_at IS NULL
                        LEFT JOIN variant_inventory_valuation s ON s.variant_id=v.id
-                       WHERE b.barcode=? AND b.retired_at IS NULL
-                         AND v.is_active=1 AND p.is_active=1""",
-                    (barcode.strip(),),
+                       WHERE (b.barcode IS NOT NULL OR v.variant_code=?)
+                         AND v.is_active=1 AND p.is_active=1
+                       ORDER BY CASE WHEN b.barcode IS NOT NULL THEN 0 ELSE 1 END
+                       LIMIT 1""",
+                    (barcode.strip(), barcode.strip()),
                 ).fetchone()
                 if row is None:
                     return self._error(DocumentError("active barcode not found"))

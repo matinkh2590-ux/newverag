@@ -19,7 +19,7 @@
     <aside id="app-sidebar" class="w-64 shrink-0 min-h-[1024px] bg-sidebar text-on-sidebar flex flex-col border-l border-sidebar-hover select-none" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <div class="h-14 px-gutter-lg flex items-center justify-between border-b border-sidebar-hover">
         <div class="flex items-center gap-gutter-sm overflow-hidden">
-          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1VEYO-Ovu6plFKFDH8NXJs9kMJpcUoR4kv5vhIJmyP2JaySKlK7ePIYkMfPzkjJnvXQHg8wIP9YFu-Fx-VGZRZ0sGTjOmAL5T8UcK7q1etCWjOx63KVViM-f4VS3umU2St2XmX4eYpNaVgxXp9GZzt7yTxJaU1zw9t_246l2MrMvW6SAacPoGjxh70ThchAaYBqu4Z7zrfeRGS6Wj1dUh3OEPwFkD7B30i6z-ZX2S_A7psXigpsjw" alt="وراگ بیزینس" class="h-7 w-auto object-contain bg-light-surface-bright rounded px-1.5 py-0.5 shrink-0">
+          <img src="../../stitch_verag_business_desktop_ui_ux/brand_full_78dbe5.png/screen.png" alt="وراگ بیزینس" class="h-7 w-auto object-contain bg-light-surface-bright rounded px-1.5 py-0.5 shrink-0 verag-brand-logo">
           <span class="font-headline text-title-md text-on-sidebar truncate" data-design-text-token="title-md">وراگ بیزینس</span>
         </div>
         <button type="button" aria-label="جمع‌کردن منو" class="p-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover">
@@ -90,7 +90,7 @@
       <main class="flex-1 p-page-margin flex flex-col gap-gutter-xl max-w-[1200px] w-full mx-auto">
         <div>
           <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">مرکز تنظیمات و نگهداری داده</h1>
-          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1" data-design-text-token="body-md">تنظیم ظاهر نرم‌افزار، واحد پول نمایشی، پشتیبان‌گیری رمزنگاری‌شده و وضعیت اشتراک</p>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1" data-design-text-token="body-md">تنظیم ظاهر نرم‌افزار، اندازه قلم، واحد پول نمایشی و پشتیبان‌گیری اطلاعات</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
@@ -120,7 +120,7 @@
             </div>
 
             <div class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-high flex items-center justify-between">
-              <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">پیش‌نمایش اندازه قلم: فروش امروز ۲۴,۸۵۰,۰۰۰ تومان</span>
+              <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">اندازه قلم انتخاب‌شده در تمام صفحه‌های نرم‌افزار اعمال می‌شود.</span>
               <button type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">اعمال اندازه قلم در تمام نرم‌افزار</button>
             </div>
           </section>
@@ -214,25 +214,6 @@
     </div>
   </div>
 
-  <script>
-    (function () {
-      const htmlEl = document.documentElement;
-      const themeIcon = document.getElementById('theme-icon');
-      const setTheme = (dark) => {
-        htmlEl.classList.toggle('dark', dark);
-        htmlEl.classList.toggle('light', !dark);
-        themeIcon.textContent = dark ? 'light_mode' : 'dark_mode';
-      };
-      document.getElementById('theme-toggle-btn').addEventListener('click', () => setTheme(!htmlEl.classList.contains('dark')));
-      document.getElementById('set-light-btn').addEventListener('click', () => setTheme(false));
-      document.getElementById('set-dark-btn').addEventListener('click', () => setTheme(true));
-
-      const restoreModal = document.getElementById('restore-modal');
-      document.getElementById('open-restore-btn').addEventListener('click', () => { restoreModal.hidden = false; });
-      document.getElementById('cancel-restore-btn').addEventListener('click', () => { restoreModal.hidden = true; });
-      document.getElementById('confirm-restore-btn').addEventListener('click', () => { restoreModal.hidden = true; });
-    })();
-  </script>
 
 
 <script src="../../assets/js/backup-runtime.js"></script><script src="../../assets/js/app-shell-runtime.js"></script><script id="verag-mobile-navigation">(()=>{const root=document.querySelector('body>div[class*="min-h-"]');const aside=root?.querySelector(':scope>aside');const header=root?.querySelector(':scope>div.flex-1 header');if(!aside||!header||header.querySelector('.verag-mobile-menu'))return;const overlay=document.createElement('div');overlay.id='verag-mobile-overlay';document.body.appendChild(overlay);const btn=document.createElement('button');btn.type='button';btn.className='verag-mobile-menu';btn.setAttribute('aria-label','باز کردن منوی اصلی');btn.innerHTML='<span aria-hidden="true">☰</span><span>منو</span>';header.prepend(btn);const close=()=>{aside.removeAttribute('data-mobile-open');overlay.removeAttribute('data-visible');btn.setAttribute('aria-expanded','false')};btn.addEventListener('click',()=>{aside.setAttribute('data-mobile-open','true');overlay.setAttribute('data-visible','true');btn.setAttribute('aria-expanded','true')});overlay.addEventListener('click',close);aside.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));})();</script></body></html>

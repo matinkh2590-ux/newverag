@@ -2,7 +2,7 @@
  const section=document.getElementById('tab-purchase-return');if(!section)return;
  const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
- const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round((n||0)/10))+' تومان';
+ const money=n=>window.VeragMoney.formatMinor(n);
  const card=el('div','rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
  card.appendChild(el('h2','font-headline text-headline-sm','ثبت مرجوعی خرید به تأمین‌کننده'));
  const grid=el('div','grid grid-cols-1 md:grid-cols-3 gap-3');
@@ -23,7 +23,7 @@
   renderHistory(returns.ok?returns.items:[]);
   purchase.onchange=async()=>{line.replaceChildren();lines=[];if(!purchase.value)return;const r=await api.get_purchase_returnable_lines(Number(purchase.value));if(!r.ok){status.textContent=r.error;return}lines=r.items;line.appendChild(el('option','','انتخاب کالا'));lines.forEach(x=>{const o=el('option','',x.product_name+' — '+x.variant_title+' | مانده قابل مرجوعی '+(x.available_quantity_micros/1000000));o.value=x.purchase_line_id;line.appendChild(o)});};
   submit.onclick=async()=>{const selected=lines.find(x=>x.purchase_line_id===Number(line.value)),count=Number(qty.value);if(!purchase.value||!selected||count<=0||Math.round(count*1000000)>selected.available_quantity_micros){status.textContent='فاکتور، کالا یا تعداد مرجوعی معتبر نیست.';return}
-   const d=new Date();const payload={purchase_id:Number(purchase.value),document_number:'PR-'+d.getFullYear()+'-'+String(d.getTime()).slice(-6),document_date:d.toISOString().slice(0,10),lines:[{purchase_line_id:selected.purchase_line_id,quantity_micros:Math.round(count*1000000)}]};
+   const d=new Date(),localDate=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const payload={purchase_id:Number(purchase.value),document_number:'PR-'+d.getFullYear()+'-'+String(d.getTime()),document_date:localDate,lines:[{purchase_line_id:selected.purchase_line_id,quantity_micros:Math.round(count*1000000)}]};
    submit.disabled=true;try{const r=await api.post_purchase_return(payload);if(!r.ok)throw Error(r.error);status.textContent='مرجوعی خرید ثبت شد؛ شناسه: '+r.return_id;status.className='text-sm text-success';const refreshed=await api.get_purchase_return_history();renderHistory(refreshed.items||[]);await purchase.onchange()}catch(e){status.textContent=e.message||'ثبت مرجوعی ناموفق بود';status.className='text-sm text-light-error'}finally{submit.disabled=false}
   };
  }catch(e){status.textContent='اتصال به هسته نرم‌افزار برقرار نشد: '+(e.message||e)}};
