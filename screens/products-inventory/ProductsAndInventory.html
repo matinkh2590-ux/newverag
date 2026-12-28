@@ -376,20 +376,16 @@
 
   <!-- مودال پیش‌نمایش و چاپ بارکد -->
   <div id="barcode-modal" hidden class="fixed inset-0 z-50 bg-sidebar/60 backdrop-blur-sm flex items-center justify-center p-gutter-lg">
-    <div class="max-w-md w-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 shadow-xl p-gutter-xl flex flex-col gap-gutter-lg text-center items-center">
+    <div id="barcode-modal-card" class="max-w-md w-full max-h-[90vh] overflow-y-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 shadow-xl p-gutter-xl flex flex-col gap-gutter-lg text-center items-center">
       <div class="w-full flex items-center justify-between">
-        <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">پیش‌نمایش و چاپ برچسب بارکد</h2>
+        <h2 id="barcode-modal-title" class="font-headline text-headline-sm">پیش‌نمایش و چاپ برچسب بارکد</h2>
         <button id="close-barcode-modal" type="button" aria-label="بستن" class="p-1.5 rounded text-light-on-surface-variant"><span class="material-symbols-outlined">close</span></button>
       </div>
-      <div class="w-full p-gutter-lg rounded border border-light-outline-variant/60 bg-light-surface-bright flex flex-col items-center gap-gutter-xs">
-        <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">پیراهن کتان — سرمه‌ای (L)</span>
-        <span class="material-symbols-outlined text-[64px] text-light-on-surface">barcode</span>
-        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">626010420019</span>
-        <span class="font-label text-label-md text-light-primary tabular-nums" data-design-text-token="label-md">۱,۲۵۰,۰۰۰ تومان</span>
-      </div>
-      <div class="w-full flex items-center gap-gutter-sm">
-        <button type="button" class="flex-1 py-gutter-sm rounded border border-light-outline-variant font-label text-label-md" data-design-text-token="label-md">خروجی فایل</button>
-        <button id="print-barcode-btn" type="button" class="flex-1 py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">چاپ برچسب</button>
+      <div id="barcode-preview-list" class="w-full flex flex-col items-center gap-3"></div>
+      <p id="barcode-modal-status" class="w-full text-sm text-light-on-surface-variant" role="status"></p>
+      <div class="barcode-modal-actions w-full flex items-center gap-gutter-sm">
+        <button id="download-barcode-btn" type="button" class="flex-1 py-gutter-sm rounded border border-light-outline-variant font-label text-label-md">دانلود برچسب اول</button>
+        <button id="print-barcode-btn" type="button" class="flex-1 py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md">چاپ برچسب‌ها</button>
       </div>
     </div>
   </div>
