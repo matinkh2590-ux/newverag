@@ -6,16 +6,32 @@ from app.infrastructure.database.migrations.runner import _statements, apply_mig
 def test_all_migrations_apply_once_and_create_core_schema(tmp_path):
     connection = connect(tmp_path / "test.sqlite3")
     try:
-        assert apply_migrations(connection) == [1, 2, 3, 4, 5, 6]
+        assert apply_migrations(connection) == [1, 2, 3, 4, 5, 6, 7]
         assert apply_migrations(connection) == []
         tables = {r["name"] for r in connection.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}
-        assert {"schema_migrations", "app_metadata", "audit_log", "products",
+        assert {"schema_migrations", "app_metadata", "audit_log", "business_profile", "products",
                 "product_variants", "barcode_registry", "parties", "purchase_documents",
                 "purchase_lines", "sales_documents", "sales_lines", "stock_movements",
                 "financial_transactions", "app_settings", "purchase_shared_expenses",
                 "variant_inventory_valuation", "purchase_returns", "purchase_return_lines",
                 "sales_returns", "sales_return_lines", "financial_accounts", "inventory_adjustments"} <= tables
+    finally:
+        connection.close()
+
+
+def test_repair_migration_recreates_missing_business_profile(tmp_path):
+    connection = connect(tmp_path / "legacy.sqlite3")
+    try:
+        apply_migrations(connection)
+        connection.execute("DROP TABLE business_profile")
+        connection.execute("DELETE FROM schema_migrations WHERE version = 7")
+        connection.commit()
+
+        assert apply_migrations(connection) == [7]
+        columns = {row["name"] for row in connection.execute(
+            "PRAGMA table_info(business_profile)")}
+        assert {"id", "business_name", "currency_code", "created_at", "updated_at"} <= columns
     finally:
         connection.close()
 
