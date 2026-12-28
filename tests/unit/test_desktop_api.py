@@ -53,6 +53,8 @@ def test_desktop_api_posts_purchase_and_exposes_updated_inventory(tmp_path):
         "inventory_value_minor": 2100,
         "average_unit_cost_minor": 1400,
     }
+    variant = next(item for item in api.get_variants()["items"] if item["variant_id"] == variant)
+    assert variant["average_unit_cost_minor"] == valuation["average_unit_cost_minor"]
 
 
 def test_desktop_api_returns_safe_validation_error(tmp_path):
