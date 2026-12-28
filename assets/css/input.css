@@ -74,11 +74,11 @@ html, body { max-width: 100%; }
 .nav-group > .nav-children > button:hover { background: rgba(148,163,184,.12); }
 .nav-group [aria-current="page"],
 .nav-group [aria-current="true"] { background: rgba(0,165,254,.15); color: #7DD3FC !important; font-weight: 700; }
-.verag-brand-logo { display:block; width:auto; height:30px; max-width:150px; object-fit:contain; flex:none; }
+.verag-brand-logo { display:block; width:40px; height:30px; max-width:40px; object-fit:cover; object-position:top center; flex:none; }
 @media (max-width:767px) {
   .nav-group > div.mt-gutter-xs,
   .nav-group > .nav-children { margin-right: 8px; }
-  .verag-brand-logo { height:28px; max-width:132px; }
+  .verag-brand-logo { width:38px; height:28px; max-width:38px; }
 }
 
 @media print {
