@@ -39,7 +39,7 @@ jobs:
         run: choco install innosetup --yes --no-progress
       - name: Build Windows installer
         shell: pwsh
-        run: '& "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" "installer/verag-business.iss"'
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "installer/verag-business.iss"'
       - name: Verify installer
         shell: pwsh
         run: |
