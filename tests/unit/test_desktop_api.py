@@ -79,16 +79,20 @@ def test_desktop_api_resolves_active_barcode_and_lists_customer_parties(tmp_path
     ).lastrowid
     connection.execute(
         "INSERT INTO barcode_registry(variant_id,barcode,symbology,created_at) VALUES(?,?,?,?)",
-        (variant, "6260000000001", "EAN13", now),
+        (variant, "6260000000002", "EAN13", now),
     )
     connection.commit()
     connection.close()
 
     api = DesktopApi(path)
-    lookup = api.get_variant_by_barcode("6260000000001")
+    lookup = api.get_variant_by_barcode("6260000000002")
     assert lookup["ok"] is True
     assert lookup["item"]["variant_id"] == variant
-    assert lookup["item"]["barcode"] == "6260000000001"
+    assert lookup["item"]["barcode"] == "6260000000002"
+    label = api.get_variant_barcodes(variant)
+    assert label["ok"] is True
+    ean = next(item for item in label["items"] if item["barcode"] == "6260000000002")
+    assert ean["image_data_uri"].startswith("data:image/svg+xml;base64,")
     customers = api.get_customers()
     assert customers["ok"] is True
     assert [item["id"] for item in customers["items"]] == [customer]
