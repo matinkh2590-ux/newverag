@@ -18,8 +18,9 @@ def _unique_internal_code(connection: sqlite3.Connection, variant_id: int) -> st
     candidate = base
     suffix = 1
     while connection.execute(
-        "SELECT 1 FROM product_variants WHERE variant_code=?",
-        (candidate,),
+        """SELECT 1 FROM product_variants WHERE variant_code=?
+           UNION ALL SELECT 1 FROM barcode_registry WHERE barcode=? LIMIT 1""",
+        (candidate, candidate),
     ).fetchone():
         candidate = f"{base}-{suffix}"
         suffix += 1
