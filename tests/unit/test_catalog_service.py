@@ -1,5 +1,4 @@
 from pathlib import Path
-import sqlite3
 import pytest
 from app.application.services.catalog_service import (
     CatalogError, assign_barcode, create_product, create_product_bundle, create_variant,
