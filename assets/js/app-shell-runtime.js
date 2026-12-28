@@ -53,7 +53,14 @@
     applyFontScale(settings.font_scale||'medium');
    }
    const toggle=document.getElementById('theme-toggle-btn');
-   if(toggle)toggle.addEventListener('click',()=>{const mode=document.documentElement.classList.contains('dark')?'dark':'light';api.save_app_setting('theme_mode',mode).catch(()=>{})});
+   if(toggle)toggle.addEventListener('click',async()=>{
+    const mode=document.documentElement.classList.contains('dark')?'light':'dark';
+    applyTheme(mode);
+    try{
+     const saved=await api.save_app_setting('theme_mode',mode);
+     if(!saved?.ok)throw Error(saved?.error||'ذخیره پوسته ناموفق بود');
+    }catch(error){applyTheme(mode==='dark'?'light':'dark');}
+   });
   }catch(_){}
  }).catch(()=>{});
 })();
