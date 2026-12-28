@@ -30,6 +30,8 @@ const priceInput=pricingPage.locator('input[placeholder="قیمت فروش (تو
 await percentInput.waitFor({state:'visible'});
 if(await percentInput.inputValue()!=='25')throw new Error('Business target markup was not loaded into the sale form');
 if(await priceInput.inputValue()!=='12500')throw new Error('Initial suggested price is not weighted-average cost plus target markup');
+await percentInput.fill('0');
+if(await priceInput.inputValue()!=='11000')throw new Error('Zero markup should preserve the catalog sale price');
 await percentInput.fill('30');
 if(await priceInput.inputValue()!=='13000')throw new Error('Per-sale markup edit did not recalculate suggested price');
 await priceInput.fill('14000');
