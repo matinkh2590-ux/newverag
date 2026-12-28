@@ -15,7 +15,7 @@
  const expensePanel=el('div','rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
  expensePanel.appendChild(el('h2','font-headline text-headline-sm','ثبت هزینه جاری'));
  const form=el('div','grid grid-cols-1 md:grid-cols-4 gap-3');
- const description=el('input','w-full rounded border px-3 py-2');description.placeholder='شرح هزینه، مانند اجاره یا برق';
+ const description=el('input','w-full rounded border px-3 py-2');description.placeholder='شرح هزینه';
  const amount=el('input','w-full rounded border px-3 py-2');amount.type='number';amount.min='1';amount.placeholder='مبلغ (تومان)';
  const date=el('input','w-full rounded border px-3 py-2');date.type='date';date.value=today;const expenseAccount=el('select','w-full rounded border px-3 py-2');
  [[description,'شرح هزینه'],[amount,'مبلغ (تومان)'],[date,'تاریخ'],[expenseAccount,'حساب پرداخت']].forEach(([x,t])=>{const l=el('label','flex flex-col gap-1');l.append(el('span','text-sm',t),x);form.appendChild(l)});
