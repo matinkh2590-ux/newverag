@@ -59,7 +59,7 @@
   account.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;account.appendChild(o)});
   supplier.replaceChildren();results[0].items.forEach(x=>{const o=el('option','',x.display_name);o.value=x.id;supplier.appendChild(o)});
   variant.replaceChildren();state.variants.forEach(x=>{const o=el('option','',x.product_name+' — '+x.variant_title);o.value=x.variant_id;variant.appendChild(o)});
-  const d=new Date();date.value=d.toISOString().slice(0,10);number.value='PUR-'+d.getFullYear()+'-'+String(d.getTime()).slice(-6);const setPurchasePrice=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v)price.value=String(Math.round(v.purchase_price_minor/10))};variant.onchange=setPurchasePrice;setPurchasePrice();
+  const d=new Date();date.value=d.toISOString().slice(0,10);number.value='PUR-'+d.getFullYear()+'-'+String(d.getTime());const setPurchasePrice=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v)price.value=String(Math.round(v.purchase_price_minor/10))};variant.onchange=setPurchasePrice;setPurchasePrice();
   add.onclick=()=>{const l={variant_id:Number(variant.value),qty:Number(qty.value),price:Number(price.value),discount:Number(discount.value||0),specific:Number(specific.value||0)};
    if(!l.variant_id||l.qty<=0||l.price<0||l.discount<0||l.specific<0){status.textContent='مقادیر ردیف خرید معتبر نیست.';return}
    state.lines.push(l);refresh();status.textContent=''};
