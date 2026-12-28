@@ -22,7 +22,7 @@ def test_create_product_variant_and_barcode_lookup(db):
     variant_id = create_variant(db, product_id, title="آبی / ۳۲",
                                 attributes={"color": "blue", "size": "32"},
                                 purchase_price_minor=120000, sale_price_minor=180000)
-    assign_barcode(db, variant_id, "BC-0001", symbology="test")
+    assign_barcode(db, variant_id, "BC-0001", symbology="CODE128")
     found = find_variant_by_barcode(db, "BC-0001")
     assert found["variant_id"] == variant_id
     assert found["product_name"] == "کالای آزمایشی"
@@ -179,3 +179,10 @@ def test_migration_backfills_legacy_variants_without_codes_or_barcodes(db):
     assert row["variant_code"].startswith("VRG-SKU-")
     assert barcode["barcode"].startswith("VRG-BC-")
     assert barcode["symbology"] == "CODE128"
+
+
+def test_catalog_rejects_unsupported_barcode_symbology(db):
+    product_id = create_product(db, name="Symbology validation")
+    variant_id = create_variant(db, product_id, title="Default")
+    with pytest.raises(CatalogError, match="unsupported barcode symbology"):
+        assign_barcode(db, variant_id, "CUSTOM-001", symbology="unsupported")
