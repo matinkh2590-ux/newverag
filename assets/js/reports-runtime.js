@@ -11,7 +11,12 @@
  if(end){end.type='date';end.id='vr-report-end';end.value=today}
  const apply=filter?Array.from(filter.querySelectorAll('button')).find(x=>(x.textContent||'').includes('اعمال فیلتر')):null;
  const branchSelect=filter?.querySelector('select');if(branchSelect)branchSelect.hidden=true;
- const exportButtons=filter?Array.from(filter.querySelectorAll('button')).filter(x=>x!==apply):[];exportButtons.forEach(x=>{x.disabled=true;x.title='خروجی فایل در مرحله بسته‌بندی فعال می‌شود.'});
+ const exportButtons=filter?Array.from(filter.querySelectorAll('button')).filter(x=>x!==apply):[];
+ const excelButton=exportButtons.find(x=>(x.textContent||'').includes('اکسل'));
+ const printButton=exportButtons.find(x=>(x.textContent||'').includes('پی‌دی‌اف'));
+ if(excelButton){excelButton.hidden=true;excelButton.title='خروجی اکسل هنوز آماده نیست و برای جلوگیری از نمایش کنترل غیرعملیاتی پنهان شده است.'}
+ if(filter)filter.classList.add('verag-no-print');
+ if(printButton){printButton.disabled=false;printButton.title='چاپ گزارش یا ذخیره به‌صورت PDF';printButton.addEventListener('click',()=>window.print())}
  const badge=main.querySelector('span.bg-info-container');if(badge)badge.textContent='گزارش‌ها بر اساس اسناد واقعی ثبت‌شده';
  const panels=['rep-sales','rep-pnl','rep-expenses','rep-inventory','rep-products','rep-parties'].map(id=>document.getElementById(id));
  const card=(label,value)=>{const x=el('div','rounded-md border bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-1');x.append(el('span','text-sm text-light-on-surface-variant',label),el('strong','text-xl tabular-nums',value));return x};
@@ -28,6 +33,6 @@
   const topRows=r.top_products.map(x=>[x.product_name+' — '+x.variant_title,qty(x.quantity_sold_micros),money(x.sales_minor),money(x.cogs_minor)]);replace(panels[4],'عملکرد کالاها در بازه',table(['کالا و تنوع','تعداد فروخته‌شده','فروش','بهای تمام‌شده'],topRows));
   const partyRows=p.items.map(x=>[x.display_name,x.party_type,money(x.customer_balance_minor),money(x.supplier_balance_minor)]).filter(row=>row[2]!=='۰ تومان'||row[3]!=='۰ تومان');replace(panels[5],'مانده اشخاص',table(['شخص','نوع','طلب از مشتری','بدهی به تأمین‌کننده'],partyRows));
  };
- const init=async()=>{try{api=await apiReady();await refresh();if(apply)apply.onclick=async()=>{apply.disabled=true;try{await refresh()}catch(e){const n=el('p','text-sm text-light-error',e.message);panels[0]?.prepend(n)}finally{apply.disabled=false}}}catch(e){panels[0]?.prepend(el('p','text-sm text-light-error','گزارش‌ها بارگذاری نشدند: '+(e.message||e)))}};
+ const init=async()=>{try{api=await apiReady();if(apply)apply.onclick=async()=>{apply.disabled=true;try{await refresh()}catch(e){const n=el('p','text-sm text-light-error',e.message);panels[0]?.prepend(n)}finally{apply.disabled=false}};await refresh()}catch(e){panels[0]?.prepend(el('p','text-sm text-light-error','گزارش‌ها بارگذاری نشدند: '+(e.message||e)))}};
  init();
 })();
