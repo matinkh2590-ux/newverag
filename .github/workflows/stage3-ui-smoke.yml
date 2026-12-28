@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: stage3-ui-smoke-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   ui-runtime:
     runs-on: ubuntu-latest
