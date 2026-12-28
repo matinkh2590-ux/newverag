@@ -75,12 +75,12 @@ await pricingPage.close();
 
 const barcodePage=await browser.newPage({viewport:{width:1440,height:960},acceptDownloads:true});
 await barcodePage.addInitScript(()=>{window.__printCalled=false;window.print=()=>{window.__printCalled=true};window.pywebview={api:{
- get_products:async()=>({ok:true,items:[{product_id:1,variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',variant_code:'VRG-SKU-00000008',sku:'SKU-8',quantity_micros:2000000,purchase_price_minor:90000,sale_price_minor:120000,barcodes:'VRG-BC-00000008',product_active:1,variant_active:1}]}),
+ get_products:async()=>({ok:true,items:[{product_id:1,variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',variant_code:'VRG-SKU-00000008',sku:'SKU-8',quantity_micros:2000000,purchase_price_minor:90000,sale_price_minor:120000,barcodes:'VRG-BC-00000008',product_active:1,variant_active:1},{product_id:2,variant_id:9,product_name:'کالای دوم',variant_title:'قرمز',variant_code:'VRG-SKU-00000009',sku:'SKU-9',quantity_micros:1000000,purchase_price_minor:80000,sale_price_minor:110000,barcodes:'VRG-BC-00000009',product_active:1,variant_active:1}]}),
  get_categories:async()=>({ok:true,items:[]}),
- get_variants:async()=>({ok:true,items:[{variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی'}]}),
+ get_variants:async()=>({ok:true,items:[{variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی'},{variant_id:9,product_id:2,product_name:'کالای دوم',variant_title:'قرمز'}]}),
  get_stock_movements:async()=>({ok:true,items:[]}),
  get_inventory_summary:async()=>({ok:true,summary:{variant_count:1,quantity_micros:2000000,inventory_value_minor:180000}}),
- get_variant_barcodes:async()=>({ok:true,variant:{variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',sale_price_minor:120000},items:[{barcode:'VRG-BC-00000008',symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]})
+ get_variant_barcodes:async id=>({ok:true,variant:{variant_id:id,product_name:id===8?'کالای آزمایشی':'کالای دوم',variant_title:id===8?'آبی':'قرمز',sale_price_minor:id===8?120000:110000},items:[{barcode:'VRG-BC-0000000'+id,symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]})
 }}});
 await barcodePage.route(/^https?:/,route=>route.abort());
 await barcodePage.goto('file://'+path.join(root,'screens','products-inventory','ProductsAndInventory.html'),{waitUntil:'domcontentloaded'});
@@ -93,6 +93,15 @@ await barcodePage.locator('#print-barcode-btn').click();
 if(!(await barcodePage.evaluate(()=>window.__printCalled)))throw new Error('Barcode print action was not invoked');
 await barcodePage.locator('#close-barcode-modal').click();
 if(await barcodePage.locator('#barcode-modal').isVisible())throw new Error('Barcode preview modal did not close');
+await barcodePage.locator('[data-tab-target="tab-barcodes"]').first().click();
+const groupChecks=barcodePage.locator('#tab-barcodes input[type="checkbox"]');
+await groupChecks.nth(0).check();
+await groupChecks.nth(1).check();
+await barcodePage.getByRole('button',{name:'چاپ گروهی بارکدهای انتخاب‌شده'}).click();
+await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
+if(await barcodePage.locator('#barcode-preview-list .barcode-print-label').count()!==2)throw new Error('Batch print did not render every selected variant label');
+await barcodePage.locator('#print-barcode-btn').click();
+if(!(await barcodePage.evaluate(()=>window.__printCalled)))throw new Error('Batch barcode print action was not invoked');
 await barcodePage.close();
 
 await browser.close();fs.mkdirSync(path.join(root,'test-results'),{recursive:true});fs.writeFileSync(path.join(root,'test-results','uiux-smoke.json'),JSON.stringify(results,null,2));const failed=results.filter(r=>r.horizontalOverflow||r.brokenLocalLinks.length||r.jsErrors.length||r.dir!=='rtl'||r.lang!=='fa'||!r.localCssLoaded||r.mobileNavigation==='failed'||r.demoControl==='failed');console.log(JSON.stringify({tested:results.length,failed:failed.length,failures:failed},null,2));if(failed.length)process.exit(1);
