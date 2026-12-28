@@ -43,7 +43,8 @@
   restore.onclick=async()=>{try{const r=await api.select_restore_backup_file();if(r.cancelled)return;if(!r.ok)throw Error(r.error);selectedPath=r.path;const fileLine=modal?.querySelector('div.bg-light-surface-container-low');if(fileLine)fileLine.textContent='فایل انتخاب‌شده: '+r.name+'؛ پیش از بازیابی، یک پشتیبان خودکار از دیتابیس فعلی ساخته می‌شود.';if(modal)modal.hidden=false}catch(e){status.textContent=e.message||'انتخاب فایل ناموفق بود';status.className='text-sm text-light-error'}};
   if(cancelButton)cancelButton.onclick=()=>{selectedPath=null;if(modal)modal.hidden=true};
   if(confirmButton)confirmButton.onclick=async()=>{if(!selectedPath)return;confirmButton.disabled=true;try{const r=await api.restore_database_backup(selectedPath);if(!r.ok)throw Error(r.error);status.textContent='بازیابی انجام شد. پشتیبان ایمنی دیتابیس قبلی: '+r.safety_backup_path;if(modal)modal.hidden=true;window.location.reload()}catch(e){status.textContent=e.message||'بازیابی ناموفق بود';status.className='text-sm text-light-error';if(modal)modal.hidden=true}finally{confirmButton.disabled=false;selectedPath=null}};
- window.VeragMoney.refreshLabels();\n await refresh();
+ window.VeragMoney.refreshLabels();
+ await refresh();
  }catch(e){status.textContent='اتصال به سرویس پشتیبان برقرار نشد: '+(e.message||e)}};
  init();
 })();
