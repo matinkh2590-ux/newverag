@@ -26,7 +26,7 @@ await pricingPage.addInitScript(()=>{window.__postedSales=[];window.__barcodeLoo
 const pricingFile=path.join(root,'screens','new-sale','NewSaleAndBarcode.html');
 await pricingPage.goto('file://'+pricingFile,{waitUntil:'domcontentloaded'});
 const percentInput=pricingPage.locator('input[aria-label="درصد سود هدف برای این معامله"]');
-const priceInput=pricingPage.locator('#tab-products input[placeholder="قیمت فروش (تومان)"]');
+const priceInput=pricingPage.locator('input[aria-label="قیمت فروش برای این معامله"]');
 await percentInput.waitFor({state:'visible'});
 if(await percentInput.inputValue()!=='25')throw new Error('Business target markup was not loaded into the sale form');
 if(await priceInput.inputValue()!=='12500')throw new Error('Initial suggested price is not weighted-average cost plus target markup');
