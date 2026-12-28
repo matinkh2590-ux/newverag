@@ -426,6 +426,32 @@ class DesktopApi:
         except sqlite3.Error as exc:
             return self._error(exc)
 
+    def get_variant_barcodes(self, variant_id: int) -> dict[str, Any]:
+        if isinstance(variant_id, bool) or not isinstance(variant_id, int) or variant_id < 1:
+            return self._error(CatalogError("variant_id must be a positive integer"))
+        try:
+            with closing(self._open()) as connection:
+                variant = connection.execute(
+                    """SELECT v.id AS variant_id,p.name AS product_name,v.title AS variant_title,
+                              v.variant_code,v.sale_price_minor
+                       FROM product_variants v JOIN products p ON p.id=v.product_id
+                       WHERE v.id=? AND v.is_active=1 AND p.is_active=1""",
+                    (variant_id,),
+                ).fetchone()
+                if variant is None:
+                    raise CatalogError("active variant not found")
+                rows = connection.execute(
+                    """SELECT barcode,symbology FROM barcode_registry
+                       WHERE variant_id=? AND retired_at IS NULL ORDER BY id""",
+                    (variant_id,),
+                ).fetchall()
+                items = [dict(row) for row in rows]
+                if not items and variant["variant_code"]:
+                    items.append({"barcode": variant["variant_code"], "symbology": "CODE128"})
+                return {"ok": True, "variant": dict(variant), "items": items}
+        except (CatalogError, sqlite3.Error) as exc:
+            return self._error(exc)
+
     def get_variants(self) -> dict[str, Any]:
         try:
             with self._open() as connection:
@@ -503,17 +529,22 @@ class DesktopApi:
             with closing(self._open()) as connection:
                 row = connection.execute(
                     """SELECT v.id AS variant_id, v.product_id, p.name AS product_name,
-                              v.title AS variant_title, v.variant_code, b.barcode,
+                              v.title AS variant_title, v.variant_code,
+                              COALESCE(b.barcode,v.variant_code) AS barcode,
+                              COALESCE(b.symbology,'CODE128') AS symbology,
                               v.purchase_price_minor, v.sale_price_minor,
                               COALESCE(s.quantity_micros,0) AS quantity_micros,
                               COALESCE(s.inventory_value_minor,0) AS inventory_value_minor
-                       FROM barcode_registry b
-                       JOIN product_variants v ON v.id=b.variant_id
+                       FROM product_variants v
                        JOIN products p ON p.id=v.product_id
+                       LEFT JOIN barcode_registry b ON b.variant_id=v.id
+                            AND b.barcode=? AND b.retired_at IS NULL
                        LEFT JOIN variant_inventory_valuation s ON s.variant_id=v.id
-                       WHERE b.barcode=? AND b.retired_at IS NULL
-                         AND v.is_active=1 AND p.is_active=1""",
-                    (barcode.strip(),),
+                       WHERE (b.barcode IS NOT NULL OR v.variant_code=?)
+                         AND v.is_active=1 AND p.is_active=1
+                       ORDER BY CASE WHEN b.barcode IS NOT NULL THEN 0 ELSE 1 END
+                       LIMIT 1""",
+                    (barcode.strip(), barcode.strip()),
                 ).fetchone()
                 if row is None:
                     return self._error(DocumentError("active barcode not found"))
