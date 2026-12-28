@@ -465,12 +465,6 @@
 
   <script>
     (function () {
-      const htmlEl = document.documentElement;
-      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
-        const isDark = htmlEl.classList.toggle('dark');
-        htmlEl.classList.toggle('light', !isDark);
-        document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
-      });
 
       const tabPanels = document.querySelectorAll('.tab-panel');
       const mainTabs = document.querySelectorAll('.main-tab');
