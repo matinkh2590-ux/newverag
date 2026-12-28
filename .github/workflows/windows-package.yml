@@ -47,11 +47,13 @@ jobs:
       - name: Test silent installation and uninstallation
         shell: pwsh
         run: |
-          $installDir = Join-Path $env:RUNNER_TEMP "VeragBusinessInstallTest"
-          & "dist/installer/VeragBusiness-Setup-0.1.0.exe" /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installDir"
-          if (!(Test-Path (Join-Path $installDir "VeragBusiness.exe"))) { throw "Installed executable missing" }
+          $installDir = Join-Path $env:LOCALAPPDATA "Programs\Verag Business"
+          if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
+          $installer = Join-Path (Get-Location) "dist/installer/VeragBusiness-Setup-0.1.0.exe"
+          Start-Process -FilePath $installer -ArgumentList @("/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait
+          if (!(Test-Path (Join-Path $installDir "VeragBusiness.exe"))) { throw "Installed executable missing from default per-user install path: $installDir" }
           if (!(Test-Path (Join-Path $installDir "_internal/index.html"))) { throw "Installed application UI missing" }
-          & (Join-Path $installDir "unins000.exe") /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          Start-Process -FilePath (Join-Path $installDir "unins000.exe") -ArgumentList @("/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait
           if (Test-Path (Join-Path $installDir "VeragBusiness.exe")) { throw "Uninstaller left the executable behind" }
           if (Test-Path (Join-Path $installDir "_internal")) { throw "Uninstaller left application files behind" }
       - uses: actions/upload-artifact@v4
