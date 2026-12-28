@@ -16,9 +16,14 @@
    });
   });
   const sidebar=document.getElementById('app-sidebar');
-  const collapse=document.getElementById('toggle-sidebar-btn')||sidebar?.querySelector('button[aria-label*="منو"]');
+  const collapse=sidebar?.querySelector('button[aria-label*="منو"]');
   if(sidebar&&collapse)collapse.addEventListener('click',()=>{
    const collapsed=sidebar.classList.toggle('verag-sidebar-collapsed');
+   sidebar.style.width=collapsed?'72px':'256px';
+   sidebar.style.minWidth=collapsed?'72px':'256px';
+   sidebar.style.flexBasis=collapsed?'72px':'256px';
+   sidebar.querySelectorAll('.sidebar-label, .sidebar-brand-label, .nav-group > button > span:first-child > span:not(.material-symbols-outlined)').forEach(label=>label.hidden=collapsed);
+   sidebar.querySelectorAll('.nav-group > .nav-children, .nav-group > div.mt-gutter-xs').forEach(children=>{children.hidden=true});
    collapse.setAttribute('aria-expanded',String(!collapsed));
   });
  };
