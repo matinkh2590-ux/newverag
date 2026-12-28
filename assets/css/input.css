@@ -90,3 +90,5 @@ html, body { max-width: 100%; }
   .tab-panel[hidden] { display:none !important; }
   a { color:inherit !important; text-decoration:none !important; }
 }
+
+/* The original VERAG artwork is bundled locally; no external logo request is required. */
