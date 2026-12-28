@@ -117,7 +117,7 @@ await barcodePage.locator('#open-add-product-btn').click();
 await barcodePage.locator('input[placeholder="نام کالا"]').fill('کالای تازه');
 await barcodePage.locator('input[placeholder="عنوان تنوع، مانند آبی / سایز ۳۲"]').fill('اصلی');
 await barcodePage.locator('#tab-products input[placeholder="قیمت خرید (تومان)"]').fill('10000');
-await barcodePage.locator('input[placeholder="قیمت فروش (تومان)"]').fill('15000');
+await barcodePage.locator('#tab-products input[placeholder="قیمت فروش (تومان)"]').fill('15000');
 await barcodePage.getByRole('button',{name:'ثبت کالا و اولین تنوع'}).click();
 await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
 if(!(await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('VRG-BC-00000010'))throw new Error('New product barcode was not shown after creation');
