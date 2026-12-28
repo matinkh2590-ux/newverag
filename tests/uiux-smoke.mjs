@@ -81,16 +81,51 @@ await pricingPage.close();
 
 
 const barcodePage=await browser.newPage({viewport:{width:1440,height:960},acceptDownloads:true});
-await barcodePage.addInitScript(()=>{window.__printCalled=false;window.print=()=>{window.__printCalled=true};window.pywebview={api:{
- get_products:async()=>({ok:true,items:[{product_id:1,variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',variant_code:'VRG-SKU-00000008',sku:'SKU-8',quantity_micros:2000000,purchase_price_minor:90000,sale_price_minor:120000,barcodes:'VRG-BC-00000008',product_active:1,variant_active:1},{product_id:2,variant_id:9,product_name:'کالای دوم',variant_title:'قرمز',variant_code:'VRG-SKU-00000009',sku:'SKU-9',quantity_micros:1000000,purchase_price_minor:80000,sale_price_minor:110000,barcodes:'VRG-BC-00000009',product_active:1,variant_active:1}]}),
- get_categories:async()=>({ok:true,items:[]}),
- get_variants:async()=>({ok:true,items:[{variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی'},{variant_id:9,product_id:2,product_name:'کالای دوم',variant_title:'قرمز'}]}),
- get_stock_movements:async()=>({ok:true,items:[]}),
- get_inventory_summary:async()=>({ok:true,summary:{variant_count:1,quantity_micros:2000000,inventory_value_minor:180000}}),
- get_variant_barcodes:async id=>({ok:true,variant:{variant_id:id,product_name:id===8?'کالای آزمایشی':'کالای دوم',variant_title:id===8?'آبی':'قرمز',sale_price_minor:id===8?120000:110000},items:[{barcode:'VRG-BC-0000000'+id,symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]})
-}}});
+await barcodePage.addInitScript(()=>{
+ window.__printCalled=false;window.print=()=>{window.__printCalled=true};
+ window.__catalogProducts=[
+  {product_id:1,variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',variant_code:'VRG-SKU-00000008',sku:'SKU-8',quantity_micros:2000000,purchase_price_minor:90000,sale_price_minor:120000,barcodes:'VRG-BC-00000008',product_active:1,variant_active:1},
+  {product_id:2,variant_id:9,product_name:'کالای دوم',variant_title:'قرمز',variant_code:'VRG-SKU-00000009',sku:'SKU-9',quantity_micros:1000000,purchase_price_minor:80000,sale_price_minor:110000,barcodes:'VRG-BC-00000009',product_active:1,variant_active:1}
+ ];
+ window.__catalogVariants=[
+  {variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی'},
+  {variant_id:9,product_id:2,product_name:'کالای دوم',variant_title:'قرمز'}
+ ];
+ window.pywebview={api:{
+  get_products:async()=>({ok:true,items:window.__catalogProducts}),
+  get_categories:async()=>({ok:true,items:[]}),
+  get_variants:async()=>({ok:true,items:window.__catalogVariants}),
+  get_stock_movements:async()=>({ok:false,error:'آزمون خطای موقت دریافت گردش موجودی'}),
+  get_inventory_summary:async()=>({ok:true,summary:{variant_count:2,quantity_micros:3000000,inventory_value_minor:260000}}),
+  create_product:async payload=>{
+   const id=10;window.__catalogProducts.push({product_id:3,variant_id:id,product_name:payload.name,variant_title:payload.variant_title,variant_code:'VRG-SKU-00000010',sku:payload.sku,quantity_micros:0,purchase_price_minor:payload.purchase_price_minor,sale_price_minor:payload.sale_price_minor,barcodes:'VRG-BC-00000010',product_active:1,variant_active:1});
+   window.__catalogVariants.push({variant_id:id,product_id:3,product_name:payload.name,variant_title:payload.variant_title});
+   return {ok:true,product_id:3,variant_id:id,barcode_id:10};
+  },
+  get_variant_barcodes:async id=>({ok:true,variant:{variant_id:id,product_name:id===8?'کالای آزمایشی':id===9?'کالای دوم':'کالای تازه',variant_title:id===8?'آبی':id===9?'قرمز':'اصلی',sale_price_minor:120000},items:[{barcode:'VRG-BC-0000000'+id,symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]}),
+  create_product_category:async()=>({ok:true,category_id:3}),
+  create_variant:async()=>({ok:true,variant_id:11}),
+  assign_barcode:async()=>({ok:true,barcode_id:11}),
+  post_inventory_adjustment:async()=>({ok:true,movement_id:1})
+ } };
+});
 await barcodePage.route(/^https?:/,route=>route.abort());
 await barcodePage.goto('file://'+path.join(root,'screens','products-inventory','ProductsAndInventory.html'),{waitUntil:'domcontentloaded'});
+await barcodePage.locator('#open-add-product-btn').click();
+await barcodePage.locator('input[placeholder="نام کالا"]').fill('کالای تازه');
+await barcodePage.locator('input[placeholder="عنوان تنوع، مانند آبی / سایز ۳۲"]').fill('اصلی');
+await barcodePage.locator('input[placeholder="قیمت خرید (تومان)"]').fill('10000');
+await barcodePage.locator('input[placeholder="قیمت فروش (تومان)"]').fill('15000');
+await barcodePage.getByRole('button',{name:'ثبت کالا و اولین تنوع'}).click();
+await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
+if(!(await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('VRG-BC-00000010'))throw new Error('New product barcode was not shown after creation');
+if(!(await barcodePage.locator('#barcode-preview-list').textContent()).includes('VRG-BC-00000010'))throw new Error('Newly issued barcode was not displayed in its preview');
+await barcodePage.locator('#close-barcode-modal').click();
+await barcodePage.locator('html').evaluate(node=>node.classList.add('dark'));
+const darkControl=await barcodePage.locator('input[placeholder="نام کالا"]').evaluate(node=>({color:getComputedStyle(node).color,background:getComputedStyle(node).backgroundColor}));
+if(darkControl.color!=='rgb(218, 226, 253)'||darkControl.background!=='rgb(23, 31, 51)')throw new Error('Runtime-generated form controls are not readable in dark mode: '+JSON.stringify(darkControl));
+const localLogo=await barcodePage.locator('img[alt="وراگ بیزینس"]').first().getAttribute('src');
+if(!localLogo?.includes('/assets/images/verag-logo.svg'))throw new Error('VERAG local brand logo is not used by the desktop UI');
 const barcodeIcon=barcodePage.locator('button[aria-label^="نمایش بارکد"]');
 await barcodeIcon.first().waitFor({state:'visible'});
 await barcodeIcon.first().click();
@@ -121,7 +156,14 @@ await setupPage.addInitScript(()=>{window.pywebview={api:{
 }}});
 await setupPage.goto('file://'+path.join(root,'screens','onboarding-setup','FirstLaunchSetup.html'),{waitUntil:'domcontentloaded'});
 await setupPage.locator('#business-name-input').fill('فروشگاه آزمون');
-await setupPage.locator('.occ-item').first().click();
+await setupPage.locator('.family-btn[data-family="grocery"]').click();
+const groceryOptions=await setupPage.locator('.occ-item:visible').allTextContents();
+if(groceryOptions.length!==1||!groceryOptions[0].includes('سوپرمارکت'))throw new Error('Grocery family did not filter the available occupations');
+await setupPage.locator('.family-btn[data-family="services"]').click();
+const serviceOptions=await setupPage.locator('.occ-item:visible').allTextContents();
+if(serviceOptions.length!==1||!serviceOptions[0].includes('موبایل'))throw new Error('Services family did not filter the available occupations');
+await setupPage.locator('.family-btn[data-family="retail-clothing"]').click();
+await setupPage.locator('.occ-item:visible').first().click();
 if(await setupPage.locator('#verag-demo-toast').count())throw new Error('Onboarding still exposes the demo-only control message');
 await setupPage.locator('#finish-setup-btn').click();
 await setupPage.waitForURL(/Dashboard\.html$/,{timeout:5000});
