@@ -12,4 +12,34 @@ let demoControl='not-applicable';const demoButtons=page.locator('button[data-dem
 let screenshot='';if(name!=='tablet'){const folder=path.join(root,'test-results','screenshots');fs.mkdirSync(folder,{recursive:true});screenshot=dir+'-'+name+'.png';await page.screenshot({path:path.join(folder,screenshot),fullPage:true});}
 const finalMetrics=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,bodyWidth:document.body.scrollWidth}));
 results.push({page:dir,viewport:name,...d,...finalMetrics,horizontalOverflow:finalMetrics.scrollWidth>finalMetrics.clientWidth||finalMetrics.bodyWidth>finalMetrics.clientWidth,brokenLocalLinks:broken,jsErrors:errors,mobileNavigation,demoControl,screenshot});await page.close();}}
+
+// Exercise the sale-pricing flow against a deterministic desktop-bridge stub.
+const pricingPage=await browser.newPage({viewport:{width:1440,height:960}});
+await pricingPage.addInitScript(()=>{window.__postedSales=[];window.pywebview={api:{
+ get_variants:async()=>({ok:true,items:[{variant_id:7,product_name:'آزمایش',variant_title:'نسخه پایه',quantity_micros:1000000,inventory_value_minor:100000,sale_price_minor:110000}]}),
+ get_customers:async()=>({ok:true,items:[]}),get_accounts:async()=>({ok:true,items:[]}),
+ get_app_settings:async()=>({ok:true,settings:{target_profit_markup_percent:'25'}}),
+ get_variant_by_barcode:async()=>({ok:true,item:{variant_id:7}}),
+ post_sale:async payload=>{window.__postedSales.push(payload);return {ok:true,document_id:91}},
+ start_mobile_scan_session:async()=>({ok:false,error:'unused'}),stop_mobile_scan_session:async()=>({ok:true}),poll_mobile_scan_session:async()=>({status:'pending'})
+}}});
+const pricingFile=path.join(root,'screens','new-sale','NewSaleAndBarcode.html');
+await pricingPage.goto('file://'+pricingFile,{waitUntil:'domcontentloaded'});
+const percentInput=pricingPage.locator('input[aria-label="درصد سود هدف برای این معامله"]');
+const priceInput=pricingPage.locator('input[placeholder="قیمت فروش (تومان)"]');
+await percentInput.waitFor({state:'visible'});
+if(await percentInput.inputValue()!=='25')throw new Error('Business target markup was not loaded into the sale form');
+if(await priceInput.inputValue()!=='12500')throw new Error('Initial suggested price is not weighted-average cost plus target markup');
+await percentInput.fill('30');
+if(await priceInput.inputValue()!=='13000')throw new Error('Per-sale markup edit did not recalculate suggested price');
+await priceInput.fill('14000');
+await pricingPage.getByRole('button',{name:'افزودن به فاکتور'}).click();
+await pricingPage.locator('table tbody tr').first().waitFor({state:'visible'});
+await pricingPage.locator('#vr-sale-submit').click();
+await pricingPage.waitForFunction(()=>window.__postedSales?.length===1);
+const posted=await pricingPage.evaluate(()=>window.__postedSales[0]);
+if(posted.lines[0].unit_price_minor!==140000)throw new Error('Manual transaction price was not preserved in the posted sale');
+if(posted.lines[0].quantity_micros!==1000000)throw new Error('Sale quantity was not preserved');
+await pricingPage.close();
+
 await browser.close();fs.mkdirSync(path.join(root,'test-results'),{recursive:true});fs.writeFileSync(path.join(root,'test-results','uiux-smoke.json'),JSON.stringify(results,null,2));const failed=results.filter(r=>r.horizontalOverflow||r.brokenLocalLinks.length||r.jsErrors.length||r.dir!=='rtl'||r.lang!=='fa'||!r.localCssLoaded||r.mobileNavigation==='failed'||r.demoControl==='failed');console.log(JSON.stringify({tested:results.length,failed:failed.length,failures:failed},null,2));if(failed.length)process.exit(1);
