@@ -32,13 +32,13 @@ def test_create_product_variant_and_barcode_lookup(db):
 def test_barcode_is_never_reassigned_after_retirement(db):
     product_id = create_product(db, name="Item")
     variant_id = create_variant(db, product_id)
-    barcode_id = assign_barcode(db, variant_id, "LOCKED-1", symbology="test")
+    barcode_id = assign_barcode(db, variant_id, "LOCKED-1", symbology="CODE128")
     retire_barcode(db, barcode_id)
     assert find_variant_by_barcode(db, "LOCKED-1") is None
     other_product = create_product(db, name="Other")
     other_variant = create_variant(db, other_product)
-    with pytest.raises(sqlite3.IntegrityError):
-        assign_barcode(db, other_variant, "LOCKED-1", symbology="test")
+    with pytest.raises(CatalogError, match="already used"):
+        assign_barcode(db, other_variant, "LOCKED-1", symbology="CODE128")
 
 
 def test_product_update_is_audited_and_not_found_is_reported(db):
@@ -192,7 +192,7 @@ def test_catalog_rejects_unsupported_barcode_symbology(db):
     ("symbology", "data", "expected"),
     [
         ("EAN13", "626000000000", "6260000000002"),
-        ("EAN8", "1234567", "12345678"),
+        ("EAN8", "1234567", "12345670"),
         ("UPCA", "03600029145", "036000291452"),
     ],
 )
