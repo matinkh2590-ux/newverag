@@ -52,11 +52,14 @@
  };
  const init=async()=>{try{
   const api=await apiReady(),results=await Promise.all([api.get_variants(),api.get_customers(),api.get_accounts(),api.get_app_settings()]);
-  if(!results[0].ok||!results[1].ok||!results[2].ok||!results[3].ok)throw Error(results.find(x=>!x.ok)?.error||'دریافت اطلاعات ناموفق بود');
-  state.variants=results[0].items;state.customers=results[1].items;targetMarkupPercent=Number(results[3].settings.target_profit_markup_percent||0);
-  if(accountSelect){accountSelect.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;accountSelect.appendChild(o)})}
+  if(!results[0]?.ok)throw Error(results[0]?.error||'فهرست کالاها و تنوع‌ها دریافت نشد');
+  state.variants=Array.isArray(results[0].items)?results[0].items:[];
+  state.customers=results[1]?.ok&&Array.isArray(results[1].items)?results[1].items:[];
+  targetMarkupPercent=results[3]?.ok?Number(results[3].settings.target_profit_markup_percent||0):0;
+  if(accountSelect){accountSelect.replaceChildren();if(results[2]?.ok)results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;accountSelect.appendChild(o)})}
   variant.replaceChildren();state.variants.forEach(v=>{const o=el('option','',v.product_name+' — '+v.variant_title+' | موجودی '+(v.quantity_micros/1000000));o.value=v.variant_id;variant.appendChild(o)});
   if(customer){customer.replaceChildren();const walk=el('option','','مشتری گذری / نقدی');walk.value='';customer.appendChild(walk);state.customers.forEach(x=>{const o=el('option','',x.display_name+(x.phone?' — '+x.phone:''));o.value=x.id;customer.appendChild(o)});customer.onchange=()=>{pay.dataset.touched='';render()}}
+  if(!results[1]?.ok||!results[2]?.ok||!results[3]?.ok)status.textContent='برخی فهرست‌های جانبی بارگذاری نشدند؛ اسکن و افزودن کالا فعال است. برای ثبت پرداخت نقدی، حساب صندوق/بانک لازم است.';
   const averageCostToman=v=>v&&v.quantity_micros>0?Math.round(v.average_unit_cost_minor/10):0;
   const suggestedPriceToman=(v,percent)=>{const avg=averageCostToman(v);return percent>0&&avg>0?Math.round(avg*(1+percent/100)):Math.round((v?.sale_price_minor||0)/10)};
   const pricingSummary=(v,percent)=>'بهای میانگین: '+money(averageCostToman(v))+' | سود هدف این معامله: '+percent+'٪ (Markup) | قیمت پیشنهادی: '+money(suggestedPriceToman(v,percent))+' | قیمت پایه ثبت‌شده: '+money((v?.sale_price_minor||0)/10);
@@ -84,6 +87,7 @@
   if(submit)submit.onclick=async()=>{if(!state.lines.length){status.textContent='ابتدا کالا به فاکتور اضافه کنید.';return}
    const total=state.lines.reduce((s,l)=>s+l.qty*l.price-l.discount,0),paid=Number(pay.value||0);
    if(paid<0||paid>total){status.textContent='مبلغ دریافتی باید بین صفر و جمع فاکتور باشد.';return}
+   if(paid>0&&(!accountSelect||!accountSelect.value)){status.textContent='برای ثبت مبلغ دریافتی، ابتدا حساب صندوق یا بانک ایجاد کنید.';return}
    const customerId=customer&&customer.value?Number(customer.value):null;
    const d=new Date(),localDate=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const payload={document_number:'SAL-'+d.getFullYear()+'-'+String(d.getTime()),document_date:localDate,currency_code:'IRR',customer_id:customerId,paid_minor:toman(paid),account_id:paid>0&&accountSelect?Number(accountSelect.value):null,lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_price_minor:toman(l.price),discount_minor:toman(l.discount)}))};
    submit.disabled=true;try{const r=await api.post_sale(payload);if(!r.ok)throw Error(r.error);status.textContent='فروش با موفقیت ثبت شد. شناسه فاکتور: '+r.document_id;status.className='text-sm text-success';state.lines=[];render()}catch(err){status.textContent=err.message||'ثبت فروش ناموفق بود';status.className='text-sm text-light-error'}finally{submit.disabled=false}
