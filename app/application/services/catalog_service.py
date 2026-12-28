@@ -329,10 +329,18 @@ def update_variant(
         raise CatalogError("variant attributes must be string pairs")
     now = _now()
     with connection:
+        current = connection.execute(
+            "SELECT variant_code FROM product_variants WHERE id=?", (variant_id,)
+        ).fetchone()
+        if current is None:
+            raise CatalogError("variant not found")
+        normalized_code = variant_code.strip() if variant_code and variant_code.strip() else current["variant_code"]
+        if not normalized_code:
+            normalized_code = _unique_internal_code(connection, variant_id)
         cursor = connection.execute(
             """UPDATE product_variants SET title=?,variant_code=?,attributes_json=?,
                purchase_price_minor=?,sale_price_minor=?,is_active=?,updated_at=? WHERE id=?""",
-            (title, variant_code.strip() if variant_code else None,
+            (title, normalized_code,
              json.dumps(attributes or {}, ensure_ascii=False, sort_keys=True),
              purchase_price_minor, sale_price_minor, int(is_active), now, variant_id),
         )
