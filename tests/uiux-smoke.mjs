@@ -38,7 +38,7 @@ const percentInput=pricingPage.locator('input[aria-label="درصد سود هدف
 const priceInput=pricingPage.locator('input[aria-label="قیمت فروش برای این معامله"]');
 await percentInput.waitFor({state:'visible'});
 if(await percentInput.inputValue()!=='25')throw new Error('Business target markup was not loaded into the sale form');
-if(await priceInput.inputValue()!=='12500')throw new Error('Initial suggested price is not weighted-average cost plus target markup');
+if(await priceInput.inputValue()!=='12500')throw new Error('Initial suggested price mismatch: value='+await priceInput.inputValue()+'; currency='+await pricingPage.evaluate(()=>({unit:document.documentElement.dataset.currencyUnit,base:window.VeragMoney?.fromMinor(100000),markup:window.VeragMoney?.formatMinor(100000)})));
 await percentInput.fill('0');
 if(await priceInput.inputValue()!=='11000')throw new Error('Zero markup should preserve the catalog sale price');
 await percentInput.fill('30');
