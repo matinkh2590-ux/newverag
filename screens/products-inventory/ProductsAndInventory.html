@@ -154,9 +154,7 @@
                 <option>خدمات (تعمیرات / دوخت)</option>
               </select>
             </div>
-            <div class="flex items-center gap-gutter-xs">
-              <button id="toggle-empty-state" type="button" class="px-gutter-md py-1.5 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">نمایش حالت خالی</button>
-            </div>
+            
           </div>
 
           <!-- جدول کالاها -->
@@ -352,42 +350,6 @@
     </div>
   </div>
 
-  <!-- مودال افزودن/ویرایش کالا -->
-  <div id="product-modal" hidden class="fixed inset-0 z-50 bg-sidebar/60 backdrop-blur-sm flex items-center justify-center p-gutter-lg">
-    <div class="max-w-xl w-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 shadow-xl p-gutter-xl flex flex-col gap-gutter-lg">
-      <header class="flex items-center justify-between border-b border-light-outline-variant/40 pb-gutter-sm">
-        <h2 id="product-modal-title" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">افزودن کالای جدید</h2>
-        <button id="close-product-modal" type="button" aria-label="بستن" class="p-1.5 rounded text-light-on-surface-variant"><span class="material-symbols-outlined">close</span></button>
-      </header>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-        <label class="flex flex-col gap-gutter-xs sm:col-span-2">
-          <span class="font-label text-label-md" data-design-text-token="label-md">نام کالا</span>
-          <input type="text" placeholder="مثال: پیراهن کتان مردانه" class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md">
-        </label>
-        <label class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-md" data-design-text-token="label-md">دسته‌بندی</span>
-          <select class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md"><option>پوشاک مردانه</option><option>اکسسوری</option></select>
-        </label>
-        <label class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-md" data-design-text-token="label-md">قیمت فروش پایه (تومان)</span>
-          <input type="number" value="1250000" class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md tabular-nums">
-        </label>
-        <label class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-md" data-design-text-token="label-md">رنگ‌ها (پوشاک)</span>
-          <input type="text" value="سرمه‌ای، سفید" class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md">
-        </label>
-        <label class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-md" data-design-text-token="label-md">سایزها (پوشاک)</span>
-          <input type="text" value="M, L, XL" class="rounded border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md">
-        </label>
-      </div>
-      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">
-        <button id="cancel-product-modal" type="button" class="px-gutter-lg py-gutter-sm rounded border border-light-outline-variant font-label text-label-lg" data-design-text-token="label-lg">انصراف</button>
-        <button id="save-product-modal" type="button" class="px-gutter-xl py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg" data-design-text-token="label-lg">ذخیره کالا و تنوع‌ها</button>
-      </footer>
-    </div>
-  </div>
-
   <!-- مودال پیش‌نمایش و چاپ بارکد -->
   <div id="barcode-modal" hidden class="fixed inset-0 z-50 bg-sidebar/60 backdrop-blur-sm flex items-center justify-center p-gutter-lg">
     <div id="barcode-modal-card" class="max-w-md w-full max-h-[90vh] overflow-y-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/60 shadow-xl p-gutter-xl flex flex-col gap-gutter-lg text-center items-center">
@@ -405,55 +367,20 @@
   </div>
 
   <script>
-    (function () {
-      const htmlEl = document.documentElement;
-      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
-        const isDark = htmlEl.classList.toggle('dark');
-        htmlEl.classList.toggle('light', !isDark);
-        document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
-      });
-
-      const showTab = (id) => {
-        document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== id; });
-        document.querySelectorAll('.tab-pill').forEach(btn => {
-          const active = btn.dataset.tabTarget === id;
-          btn.classList.toggle('bg-light-primary', active);
-          btn.classList.toggle('text-light-on-primary', active);
-          btn.classList.toggle('text-light-on-surface-variant', !active);
+    (() => {
+      const showTab = id => {
+        document.querySelectorAll('.tab-panel').forEach(panel => { panel.hidden = panel.id !== id; });
+        document.querySelectorAll('.tab-pill').forEach(button => {
+          const active = button.dataset.tabTarget === id;
+          button.classList.toggle('bg-light-primary', active);
+          button.classList.toggle('text-light-on-primary', active);
+          button.classList.toggle('text-light-on-surface-variant', !active);
         });
       };
-      document.querySelectorAll('[data-tab-target]').forEach(btn => {
-        btn.addEventListener('click', () => showTab(btn.dataset.tabTarget));
-      });
-
-      const pModal = document.getElementById('product-modal');
-      document.getElementById('open-add-product-btn').addEventListener('click', () => {
-        document.getElementById('product-modal-title').textContent = 'افزودن کالای جدید';
-        pModal.hidden = false;
-      });
-      document.querySelectorAll('.open-edit-btn').forEach(b => b.addEventListener('click', () => {
-        document.getElementById('product-modal-title').textContent = 'ویرایش کالا و تنوع‌ها';
-        pModal.hidden = false;
-      }));
-      document.getElementById('close-product-modal').addEventListener('click', () => { pModal.hidden = true; });
-      document.getElementById('cancel-product-modal').addEventListener('click', () => { pModal.hidden = true; });
-      document.getElementById('save-product-modal').addEventListener('click', () => { pModal.hidden = true; });
-
-      const bModal = document.getElementById('barcode-modal');
-      document.getElementById('open-barcode-print-btn').addEventListener('click', () => { bModal.hidden = false; });
-      document.querySelectorAll('.open-barcode-row-btn').forEach(b => b.addEventListener('click', () => { bModal.hidden = false; }));
-      document.getElementById('close-barcode-modal').addEventListener('click', () => { bModal.hidden = true; });
-      document.getElementById('print-barcode-btn').addEventListener('click', () => { bModal.hidden = true; });
-
-      document.getElementById('toggle-empty-state').addEventListener('click', () => {
-        const tbl = document.getElementById('products-table-wrap');
-        const emp = document.getElementById('products-empty-state');
-        const showEmpty = emp.hidden;
-        emp.hidden = !showEmpty;
-        tbl.hidden = showEmpty;
+      document.querySelectorAll('[data-tab-target]').forEach(button => {
+        button.addEventListener('click', () => showTab(button.dataset.tabTarget));
       });
     })();
   </script>
-
 
 <script src="../../assets/js/catalog-runtime.js"></script><script src="../../assets/js/app-shell-runtime.js"></script><script id="verag-mobile-navigation">(()=>{const root=document.querySelector('body>div[class*="min-h-"]');const aside=root?.querySelector(':scope>aside');const header=root?.querySelector(':scope>div.flex-1 header');if(!aside||!header||header.querySelector('.verag-mobile-menu'))return;const overlay=document.createElement('div');overlay.id='verag-mobile-overlay';document.body.appendChild(overlay);const btn=document.createElement('button');btn.type='button';btn.className='verag-mobile-menu';btn.setAttribute('aria-label','باز کردن منوی اصلی');btn.innerHTML='<span aria-hidden="true">☰</span><span>منو</span>';header.prepend(btn);const close=()=>{aside.removeAttribute('data-mobile-open');overlay.removeAttribute('data-visible');btn.setAttribute('aria-expanded','false')};btn.addEventListener('click',()=>{aside.setAttribute('data-mobile-open','true');overlay.setAttribute('data-visible','true');btn.setAttribute('aria-expanded','true')});overlay.addEventListener('click',close);aside.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));})();</script></body></html>
