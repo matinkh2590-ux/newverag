@@ -85,7 +85,7 @@
    const total=state.lines.reduce((s,l)=>s+l.qty*l.price-l.discount,0),paid=Number(pay.value||0);
    if(paid<0||paid>total){status.textContent='مبلغ دریافتی باید بین صفر و جمع فاکتور باشد.';return}
    const customerId=customer&&customer.value?Number(customer.value):null;
-   const d=new Date();const payload={document_number:'SAL-'+d.getFullYear()+'-'+String(d.getTime()),document_date:d.toISOString().slice(0,10),currency_code:'IRR',customer_id:customerId,paid_minor:toman(paid),account_id:paid>0&&accountSelect?Number(accountSelect.value):null,lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_price_minor:toman(l.price),discount_minor:toman(l.discount)}))};
+   const d=new Date(),localDate=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const payload={document_number:'SAL-'+d.getFullYear()+'-'+String(d.getTime()),document_date:localDate,currency_code:'IRR',customer_id:customerId,paid_minor:toman(paid),account_id:paid>0&&accountSelect?Number(accountSelect.value):null,lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_price_minor:toman(l.price),discount_minor:toman(l.discount)}))};
    submit.disabled=true;try{const r=await api.post_sale(payload);if(!r.ok)throw Error(r.error);status.textContent='فروش با موفقیت ثبت شد. شناسه فاکتور: '+r.document_id;status.className='text-sm text-success';state.lines=[];render()}catch(err){status.textContent=err.message||'ثبت فروش ناموفق بود';status.className='text-sm text-light-error'}finally{submit.disabled=false}
   };
   render();
