@@ -7,6 +7,8 @@ datas = [
     (str(root / "index.html"), "."),
     (str(root / "screens"), "screens"),
     (str(root / "assets"), "assets"),
+    # SQL migrations are runtime data read from the filesystem by the migration runner.
+    (str(root / "app" / "infrastructure" / "database" / "migrations"), "app/infrastructure/database/migrations"),
 ]
 datas += collect_data_files("webview")
 hiddenimports = collect_submodules("webview")
