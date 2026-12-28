@@ -11,7 +11,7 @@
  const metric=(label)=>{const card=el('div','rounded border p-3 flex flex-col gap-1');card.append(el('span','text-sm text-light-on-surface-variant',label));const value=el('strong','text-xl tabular-nums','—');card.appendChild(value);metrics.appendChild(card);return value};
  const revenue=metric('درآمد خالص'),profit=metric('سود خالص'),expenses=metric('هزینه‌های جاری'),inventory=metric('ارزش موجودی');
  const period=el('p','text-xs text-light-on-surface-variant','بازه محاسبه: '+month+' تا '+today);overviewPanel.appendChild(period);
- if(overview){const old=overview.querySelector('div.grid.grid-cols-1.sm\\:grid-cols-2.xl\\:grid-cols-4');if(old)old.hidden=true;overview.insertBefore(overviewPanel,overview.firstChild)}
+ if(overview)overview.replaceChildren(overviewPanel);
  const expensePanel=el('div','rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
  expensePanel.appendChild(el('h2','font-headline text-headline-sm','ثبت هزینه جاری'));
  const form=el('div','grid grid-cols-1 md:grid-cols-4 gap-3');
