@@ -3,7 +3,7 @@
  if(!main)return;
  const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
- const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round((Number(n)||0)/10))+' تومان';
+ const money=n=>window.VeragMoney.formatMinor(n);
  const qty=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:3}).format((Number(n)||0)/1000000);
  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  const heading=main.querySelector('div.flex.flex-wrap.items-center.justify-between')||main.firstElementChild;
