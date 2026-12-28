@@ -351,13 +351,15 @@ class DesktopApi:
             return self._error(exc)
 
     def save_app_setting(self, setting_key: str, setting_value: str) -> dict[str, Any]:
-        allowed = {"business_family", "business_occupation", "display_unit", "theme_mode", "target_profit_markup_percent"}
+        allowed = {"business_family", "business_occupation", "display_unit", "theme_mode", "target_profit_markup_percent", "font_scale"}
         if setting_key not in allowed or not isinstance(setting_value, str):
             return self._error(DocumentError("unsupported application setting"))
         if setting_key == "display_unit" and setting_value != "toman":
             return self._error(DocumentError("only toman display is currently supported"))
         if setting_key == "theme_mode" and setting_value not in {"light", "dark", "system"}:
             return self._error(DocumentError("theme_mode must be light, dark, or system"))
+        if setting_key == "font_scale" and setting_value not in {"small", "medium", "large"}:
+            return self._error(DocumentError("font_scale must be small, medium, or large"))
         if setting_key == "target_profit_markup_percent":
             try:
                 percent = Decimal(setting_value)
