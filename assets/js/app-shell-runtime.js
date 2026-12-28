@@ -51,6 +51,7 @@
     document.querySelectorAll('input').forEach(input=>{
      if(['فروشگاه پوشاک سپهر','فروشگاه سپهر'].includes(input.value))input.value=businessName;
     });
+    document.querySelectorAll('[data-business-name]').forEach(node=>{node.textContent=businessName});
    }
    if(settingsResult?.ok){
     const settings=settingsResult.settings||{};
