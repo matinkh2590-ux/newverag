@@ -500,45 +500,16 @@
 
   <script>
     (function () {
-      const htmlEl = document.documentElement;
-      const themeBtn = document.getElementById('theme-toggle-btn');
-      const themeIcon = document.getElementById('theme-icon');
-      const sidebar = document.getElementById('app-sidebar');
-      const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
       const notifBtn = document.getElementById('notif-toggle-btn');
       const notifPanel = document.getElementById('notif-panel');
-
-      themeBtn.addEventListener('click', () => {
-        const isDark = htmlEl.classList.toggle('dark');
-        htmlEl.classList.toggle('light', !isDark);
-        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
-      });
-
-      toggleSidebarBtn.addEventListener('click', () => {
-        const collapsed = sidebar.classList.toggle('w-[72px]');
-        sidebar.classList.toggle('w-64', !collapsed);
-        sidebar.querySelectorAll('.sidebar-label, .nav-children').forEach(el => {
-          el.classList.toggle('hidden', collapsed);
-        });
-      });
-
-      document.querySelectorAll('[data-nav-parent]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const children = btn.parentElement.querySelector('.nav-children');
-          if (!children) return;
-          const isHidden = children.classList.contains('hidden');
-          document.querySelectorAll('.nav-children').forEach(c => c.classList.add('hidden'));
-          if (isHidden) children.classList.remove('hidden');
-        });
-      });
-
-      notifBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
+      if (!notifBtn || !notifPanel) return;
+      notifBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
         notifPanel.hidden = !notifPanel.hidden;
       });
       document.addEventListener('click', () => { notifPanel.hidden = true; });
+      notifPanel.addEventListener('click', event => event.stopPropagation());
     })();
   </script>
-
 
 <script src="../../assets/js/dashboard-runtime.js"></script><script src="../../assets/js/app-shell-runtime.js"></script><script id="verag-mobile-navigation">(()=>{const root=document.querySelector('body>div[class*="min-h-"]');const aside=root?.querySelector(':scope>aside');const header=root?.querySelector(':scope>div.flex-1 header');if(!aside||!header||header.querySelector('.verag-mobile-menu'))return;const overlay=document.createElement('div');overlay.id='verag-mobile-overlay';document.body.appendChild(overlay);const btn=document.createElement('button');btn.type='button';btn.className='verag-mobile-menu';btn.setAttribute('aria-label','باز کردن منوی اصلی');btn.innerHTML='<span aria-hidden="true">☰</span><span>منو</span>';header.prepend(btn);const close=()=>{aside.removeAttribute('data-mobile-open');overlay.removeAttribute('data-visible');btn.setAttribute('aria-expanded','false')};btn.addEventListener('click',()=>{aside.setAttribute('data-mobile-open','true');overlay.setAttribute('data-visible','true');btn.setAttribute('aria-expanded','true')});overlay.addEventListener('click',close);aside.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));})();</script></body></html>
