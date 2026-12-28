@@ -111,4 +111,24 @@ await barcodePage.locator('#print-barcode-btn').click();
 if(!(await barcodePage.evaluate(()=>window.__printCalled)))throw new Error('Batch barcode print action was not invoked');
 await barcodePage.close();
 
+
+const setupPage=await browser.newPage({viewport:{width:1440,height:960}});
+const setupCalls=[];
+await setupPage.exposeFunction('__recordSetupCall',(name,payload)=>setupCalls.push({name,payload}));
+await setupPage.addInitScript(()=>{window.pywebview={api:{
+ save_business_profile:async payload=>{await window.__recordSetupCall('profile',payload);return {ok:true}},
+ save_app_setting:async (key,value)=>{await window.__recordSetupCall('setting',{key,value});return {ok:true}}
+}}});
+await setupPage.goto('file://'+path.join(root,'screens','onboarding-setup','FirstLaunchSetup.html'),{waitUntil:'domcontentloaded'});
+await setupPage.locator('#business-name-input').fill('فروشگاه آزمون');
+await setupPage.locator('.occ-item').first().click();
+if(await setupPage.locator('#verag-demo-toast').count())throw new Error('Onboarding still exposes the demo-only control message');
+await setupPage.locator('#finish-setup-btn').click();
+await setupPage.waitForURL(/Dashboard\\.html$/,{timeout:5000});
+if(!setupCalls.some(c=>c.name==='profile'&&c.payload.business_name==='فروشگاه آزمون'))throw new Error('Onboarding did not persist the business profile');
+if(!setupCalls.some(c=>c.name==='setting'&&c.payload.key==='display_unit'&&c.payload.value==='toman'))throw new Error('Onboarding did not persist the display unit');
+if(!setupCalls.some(c=>c.name==='setting'&&c.payload.key==='business_occupation'))throw new Error('Onboarding did not persist the selected business occupation');
+await setupPage.close();
+
+
 await browser.close();fs.mkdirSync(path.join(root,'test-results'),{recursive:true});fs.writeFileSync(path.join(root,'test-results','uiux-smoke.json'),JSON.stringify(results,null,2));const failed=results.filter(r=>r.horizontalOverflow||r.brokenLocalLinks.length||r.jsErrors.length||r.dir!=='rtl'||r.lang!=='fa'||!r.localCssLoaded||r.mobileNavigation==='failed'||r.demoControl==='failed');console.log(JSON.stringify({tested:results.length,failed:failed.length,failures:failed},null,2));if(failed.length)process.exit(1);
