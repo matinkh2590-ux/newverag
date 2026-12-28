@@ -92,3 +92,9 @@ html, body { max-width: 100%; }
 }
 
 /* The original VERAG artwork is bundled locally; no external logo request is required. */
+
+
+/* User-selected global type scale, applied to all rem-based UI typography. */
+html[data-font-scale="small"] { font-size:14px; }
+html[data-font-scale="medium"] { font-size:16px; }
+html[data-font-scale="large"] { font-size:18px; }
