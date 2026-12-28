@@ -238,6 +238,33 @@ if(await reportsPage.getByRole('button',{name:/خروجی اکسل/}).isVisible(
 await reportsPage.close();
 
 
+const settingsPage=await browser.newPage({viewport:{width:1440,height:960}});
+await settingsPage.addInitScript(()=>{
+ window.__savedSettings=[];
+ window.pywebview={api:{
+  get_business_profile:async()=>({ok:true,profile:{business_name:'فروشگاه آزمون'}}),
+  get_app_settings:async()=>({ok:true,settings:{theme_mode:'light',font_scale:'medium'}}),
+  save_app_setting:async(key,value)=>{window.__savedSettings.push({key,value});return {ok:true}},
+  get_backup_history:async()=>({ok:true,items:[]}),
+  create_database_backup:async()=>({ok:true,path:'backup.sqlite3'}),
+  select_restore_backup_file:async()=>({ok:true,cancelled:true}),
+  restore_database_backup:async()=>({ok:true,safety_backup_path:'safety.sqlite3'})
+ }};
+});
+await settingsPage.route(/^https?:/,route=>route.abort());
+await settingsPage.goto('file://'+path.join(root,'screens','settings-backup','SettingsAndBackup.html'),{waitUntil:'domcontentloaded'});
+await settingsPage.getByRole('button',{name:/پوسته تیره/}).click();
+if(!(await settingsPage.locator('html').evaluate(node=>node.classList.contains('dark'))))throw new Error('Dark theme button did not apply dark mode');
+await settingsPage.getByRole('button',{name:'بزرگ'}).click();
+await settingsPage.getByRole('button',{name:/اعمال اندازه قلم/}).click();
+await settingsPage.waitForFunction(()=>document.documentElement.dataset.fontScale==='large');
+const rootFont=await settingsPage.locator('html').evaluate(node=>getComputedStyle(node).fontSize);
+if(rootFont!=='18px')throw new Error('Global font size was not applied: '+rootFont);
+const savedSettings=await settingsPage.evaluate(()=>window.__savedSettings);
+if(!savedSettings.some(x=>x.key==='theme_mode'&&x.value==='dark')||!savedSettings.some(x=>x.key==='font_scale'&&x.value==='large'))throw new Error('Theme and font-size preferences were not persisted');
+await settingsPage.close();
+
+
 const setupPage=await browser.newPage({viewport:{width:1440,height:960}});
 const setupCalls=[];
 await setupPage.exposeFunction('__recordSetupCall',(name,payload)=>setupCalls.push({name,payload}));
