@@ -1,0 +1,49 @@
+name: Stage 3 Windows desktop package
+on:
+  push:
+    branches: [stage3-hardening]
+    paths:
+      - "app/**"
+      - "assets/**"
+      - "screens/**"
+      - "index.html"
+      - "pyproject.toml"
+      - "VeragBusiness.spec"
+      - "installer/**"
+      - ".github/workflows/windows-package.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install application and packaging dependencies
+        run: python -m pip install ".[build]"
+      - name: Build Windows desktop application
+        run: pyinstaller --noconfirm --clean VeragBusiness.spec
+      - name: Verify packaged application files
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/VeragBusiness/VeragBusiness.exe")) { throw "Desktop executable missing" }
+          if (!(Test-Path "dist/VeragBusiness/index.html")) { throw "Application entry page missing" }
+          if (!(Test-Path "dist/VeragBusiness/screens/new-sale/NewSaleAndBarcode.html")) { throw "Sales UI missing" }
+          if (!(Test-Path "dist/VeragBusiness/assets/js/sales-runtime.js")) { throw "Sales runtime missing" }
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build Windows installer
+        shell: pwsh
+        run: '& "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" "installer/verag-business.iss"'
+      - name: Verify installer
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/installer/VeragBusiness-Setup-0.1.0.exe")) { throw "Windows installer missing" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verag-business-windows-installer
+          path: dist/installer/VeragBusiness-Setup-0.1.0.exe
+          if-no-files-found: error
