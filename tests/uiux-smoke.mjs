@@ -178,6 +178,37 @@ if(purchasePayload.supplier_id!==2||purchasePayload.lines[0].variant_id!==8)thro
 await purchasePage.close();
 
 
+const salesPage=await browser.newPage({viewport:{width:1440,height:960}});
+await salesPage.addInitScript(()=>{
+ window.__sales=[];
+ window.pywebview={api:{
+  get_variants:async()=>({ok:true,items:[{variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی',variant_code:'VRG-SKU-00000008',sale_price_minor:120000,purchase_price_minor:90000,average_unit_cost_minor:100000,quantity_micros:5000000}]}),
+  get_customers:async()=>({ok:true,items:[]}),
+  get_accounts:async()=>({ok:true,items:[{id:1,account_name:'صندوق اصلی',balance_minor:0,is_active:true}]}),
+  get_app_settings:async()=>({ok:true,settings:{target_profit_markup_percent:'20'}}),
+  get_variant_by_barcode:async code=>({ok:true,item:{variant_id:8,barcode:code}}),
+  post_sale:async payload=>{window.__sales.push(payload);return {ok:true,document_id:88}}
+ }};
+});
+await salesPage.route(/^https?:/,route=>route.abort());
+await salesPage.goto('file://'+path.join(root,'screens','new-sale','NewSaleAndBarcode.html'),{waitUntil:'domcontentloaded'});
+const saleBarcode=salesPage.locator('input[aria-label="بارکد کالا"]');
+await saleBarcode.waitFor({state:'visible'});
+if(!(await saleBarcode.evaluate(node=>document.activeElement===node)))throw new Error('Sales barcode input is not focused on page load');
+await saleBarcode.fill('VRG-BC-00000008');
+await saleBarcode.press('Enter');
+await salesPage.locator('#confirm-modal:not([hidden])').waitFor({state:'visible'});
+if((await salesPage.locator('#confirm-product-name').textContent())!=='کالای آزمایشی')throw new Error('Barcode scan did not identify the matching product');
+await salesPage.locator('#submit-confirm-btn').click();
+if(await salesPage.locator('#confirm-modal').isVisible())throw new Error('Product confirmation did not close after adding the line');
+if(await salesPage.locator('main tbody tr').count()!==1)throw new Error('Scanned product was not added to the sales invoice');
+if(await salesPage.evaluate(()=>window.__sales.length)!==0)throw new Error('Sale was registered before the final sale confirmation');
+await salesPage.getByRole('button',{name:/تأیید و ثبت فروش/}).click();
+await salesPage.waitForFunction(()=>window.__sales?.length===1);
+if((await salesPage.evaluate(()=>window.__sales[0].lines[0].variant_id))!==8)throw new Error('Final sale confirmation did not submit the scanned product');
+await salesPage.close();
+
+
 const reportsPage=await browser.newPage({viewport:{width:1440,height:960}});
 await reportsPage.addInitScript(()=>{
  window.__printReport=false;window.print=()=>{window.__printReport=true};
