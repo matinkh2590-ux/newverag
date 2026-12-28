@@ -56,7 +56,7 @@
   const api=await apiReady();const results=await Promise.all([api.get_suppliers(),api.get_variants(),api.get_accounts()]);
   if(!results[0]?.ok||!results[1]?.ok)throw Error(results[0]?.error||results[1]?.error||'فهرست تأمین‌کنندگان یا کالاها دریافت نشد');
   state.variants=Array.isArray(results[1].items)?results[1].items:[];
-  account.replaceChildren();if(results[2]?.ok)results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;account.appendChild(o)});
+  if(account)account.replaceChildren();if(account&&results[2]?.ok)results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;account.appendChild(o)});
   supplier.replaceChildren();results[0].items.forEach(x=>{const o=el('option','',x.display_name);o.value=x.id;supplier.appendChild(o)});
   variant.replaceChildren();state.variants.forEach(x=>{const o=el('option','',x.product_name+' — '+x.variant_title);o.value=x.variant_id;variant.appendChild(o)});
   if(!results[2]?.ok)status.textContent='فهرست حساب‌ها بارگذاری نشد؛ می‌توانید فاکتور را بدون پرداخت ثبت کنید.';
