@@ -1,3 +1,4 @@
+from pathlib import Path
 import sqlite3
 import pytest
 from app.application.services.catalog_service import (
@@ -150,3 +151,31 @@ def test_variant_codes_and_barcodes_share_one_identifier_namespace(db):
         update_variant(
             db, second_variant, title="Duplicate code", variant_code="SHARED-ID-001"
         )
+
+
+def test_migration_backfills_legacy_variants_without_codes_or_barcodes(db):
+    product_id = create_product(db, name="Legacy variant item")
+    now = "2026-12-28T00:00:00+00:00"
+    cursor = db.execute(
+        """INSERT INTO product_variants(
+             product_id,variant_code,title,attributes_json,purchase_price_minor,
+             sale_price_minor,created_at,updated_at
+           ) VALUES(?,NULL,'Legacy','{}',0,0,?,?)""",
+        (product_id, now, now),
+    )
+    variant_id = int(cursor.lastrowid)
+    migration = (
+        Path(__file__).resolve().parents[2]
+        / "app/infrastructure/database/migrations/0003_variant_codes_and_barcodes.sql"
+    )
+    db.executescript(migration.read_text(encoding="utf-8"))
+    row = db.execute(
+        "SELECT variant_code FROM product_variants WHERE id=?", (variant_id,)
+    ).fetchone()
+    barcode = db.execute(
+        "SELECT barcode,symbology FROM barcode_registry WHERE variant_id=? AND retired_at IS NULL",
+        (variant_id,),
+    ).fetchone()
+    assert row["variant_code"].startswith("VRG-SKU-")
+    assert barcode["barcode"].startswith("VRG-BC-")
+    assert barcode["symbology"] == "CODE128"
