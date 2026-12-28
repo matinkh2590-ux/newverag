@@ -1,5 +1,5 @@
 (()=> {
- const route=(path,hash='')=>new URL('../../screens/'+path,window.location.href).href+hash;
+ const route=(path,hash='')=>'../../screens/'+path+hash;
  const menus={
   'داشبورد':[['نمای کلی','dashboard/Dashboard.html']],
   'فروش':[['ثبت فروش جدید','new-sale/NewSaleAndBarcode.html'],['فاکتورها و مرجوعی‌ها','sales-history/SalesInvoicesAndReturns.html']],
