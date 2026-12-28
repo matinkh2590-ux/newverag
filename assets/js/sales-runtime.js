@@ -60,7 +60,7 @@
   if($('vr-sale-discount'))$('vr-sale-discount').textContent=money(discountTotal);
   if($('vr-sale-total'))$('vr-sale-total').textContent=money(total);
   if(profit)profit.textContent=money(profitValue)+' ('+(total?((profitValue/total)*100).toFixed(1):'0')+'٪)';
-  if(customer&&customer.value==='')pay.value=String(total);else if(!pay.dataset.touched)pay.value='0';
+  if(customer&&customer.value==='')pay.value=accountSelect?.value?String(total):'0';else if(!pay.dataset.touched)pay.value='0';
  };
  const init=async()=>{try{
   const api=await apiReady();
