@@ -47,6 +47,29 @@ await pricingPage.waitForFunction(()=>window.__postedSales?.length===1);
 const posted=await pricingPage.evaluate(()=>window.__postedSales[0]);
 if(posted.lines[0].unit_price_minor!==140000)throw new Error('Manual transaction price was not preserved in the posted sale');
 if(posted.lines[0].quantity_micros!==1000000)throw new Error('Sale quantity was not preserved');
+
+// A scanned product must open the confirmation modal; confirming the line must not post a sale.
+const scanInput=pricingPage.locator('input[aria-label="بارکد کالا"]');
+await scanInput.fill('VRG-BC-00000007');
+await scanInput.press('Enter');
+await pricingPage.locator('#confirm-modal:not([hidden])').waitFor({state:'visible'});
+if(await pricingPage.locator('#confirm-product-name').textContent()!=='آزمایش')throw new Error('Scanned product details were not loaded into the confirmation modal');
+const confirmPercent=pricingPage.locator('#profit-pct-input');
+const confirmPrice=pricingPage.locator('#sell-price-input');
+await confirmPercent.fill('40');
+if(await confirmPrice.inputValue()!=='14000')throw new Error('Confirmation modal did not recalculate price from the weighted-average cost');
+await confirmPrice.fill('14500');
+if(await confirmPercent.inputValue()!=='45.0')throw new Error('Manual confirmation price did not update the displayed markup');
+await pricingPage.locator('#confirm-qty-input').fill('0.5');
+await pricingPage.locator('#confirm-discount-input').fill('500');
+await pricingPage.locator('#submit-confirm-btn').click();
+if(await pricingPage.locator('#confirm-modal').isVisible())throw new Error('Confirmation modal did not close after adding the item');
+if(await pricingPage.evaluate(()=>window.__postedSales.length)!==1)throw new Error('Adding a scanned item incorrectly registered the sale before final approval');
+await pricingPage.locator('#vr-sale-submit').click();
+await pricingPage.waitForFunction(()=>window.__postedSales?.length===2);
+const scannedSale=await pricingPage.evaluate(()=>window.__postedSales[1]);
+if(scannedSale.lines[0].unit_price_minor!==145000||scannedSale.lines[0].discount_minor!==5000||scannedSale.lines[0].quantity_micros!==500000)throw new Error('Scanned confirmation values were not preserved in the final sale');
+
 await pricingPage.close();
 
 
