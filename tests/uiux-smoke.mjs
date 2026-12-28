@@ -92,8 +92,8 @@ await barcodePage.addInitScript(()=>{window.__printCalled=false;window.print=()=
 await barcodePage.route(/^https?:/,route=>route.abort());
 await barcodePage.goto('file://'+path.join(root,'screens','products-inventory','ProductsAndInventory.html'),{waitUntil:'domcontentloaded'});
 const barcodeIcon=barcodePage.locator('button[aria-label^="نمایش بارکد"]');
-await barcodeIcon.waitFor({state:'visible'});
-await barcodeIcon.click();
+await barcodeIcon.first().waitFor({state:'visible'});
+await barcodeIcon.first().click();
 await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
 if(!(await barcodePage.locator('#barcode-preview-list img').getAttribute('src')).startsWith('data:image/svg+xml;base64,'))throw new Error('Generated barcode preview was not displayed');
 await barcodePage.locator('#print-barcode-btn').click();
