@@ -1,5 +1,28 @@
 (()=> {
  const ready=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
+ const initSidebar=()=>{
+  document.querySelectorAll('.nav-group').forEach(group=>{
+   const trigger=group.querySelector(':scope > button');
+   const children=group.querySelector(':scope > .nav-children, :scope > div.mt-gutter-xs');
+   if(!trigger||!children)return;
+   children.hidden=true;
+   trigger.setAttribute('aria-expanded','false');
+   trigger.addEventListener('click',()=>{
+    const open=children.hidden;
+    children.hidden=!open;
+    trigger.setAttribute('aria-expanded',String(open));
+    const icon=trigger.querySelector('.material-symbols-outlined:last-child');
+    if(icon)icon.textContent=open?'expand_less':'expand_more';
+   });
+  });
+  const sidebar=document.getElementById('app-sidebar');
+  const collapse=document.getElementById('toggle-sidebar-btn')||sidebar?.querySelector('button[aria-label*="منو"]');
+  if(sidebar&&collapse)collapse.addEventListener('click',()=>{
+   const collapsed=sidebar.classList.toggle('verag-sidebar-collapsed');
+   collapse.setAttribute('aria-expanded',String(!collapsed));
+  });
+ };
+ initSidebar();
  const applyTheme=mode=>{
   const dark=mode==='dark'||(mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark',!!dark);
@@ -14,9 +37,15 @@
   try{
    const [profileResult,settingsResult]=await Promise.all([api.get_business_profile(),api.get_app_settings()]);
    if(profileResult?.ok&&profileResult.profile?.business_name){
-    const replacements=new Set(['فروشگاه پوشاک سپهر','فروشگاه سپهر']);
+    const businessName=profileResult.profile.business_name;
     const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
-    while((node=walker.nextNode())){const value=(node.nodeValue||'').trim();if(replacements.has(value))node.nodeValue=node.nodeValue.replace(value,profileResult.profile.business_name)}
+    while((node=walker.nextNode())){
+     if(node.parentElement?.closest('script,style'))continue;
+     node.nodeValue=(node.nodeValue||'').replace(/فروشگاه پوشاک سپهر|فروشگاه سپهر/g,businessName);
+    }
+    document.querySelectorAll('input').forEach(input=>{
+     if(['فروشگاه پوشاک سپهر','فروشگاه سپهر'].includes(input.value))input.value=businessName;
+    });
    }
    if(settingsResult?.ok){
     const settings=settingsResult.settings||{};
