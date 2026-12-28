@@ -64,7 +64,7 @@
  };
  const init=async()=>{try{
   const api=await apiReady();
-  if(customerAddButton){const fresh=customerAddButton.cloneNode(true);customerAddButton.replaceWith(fresh);fresh.onclick=()=>{customerModal.hidden=false;customerName.focus()}}
+  if(customerAddButton)customerAddButton.onclick=()=>{customerModal.hidden=false;customerName.focus()}
   customerSave.onclick=async()=>{if(!customerName.value.trim()){customerStatus.textContent='نام مشتری را وارد کنید.';customerName.focus();return}customerSave.disabled=true;try{const created=await api.create_party({party_type:'customer',display_name:customerName.value.trim(),phone:customerPhone.value.trim()||null});if(!created?.ok)throw Error(created?.error||'ثبت مشتری ناموفق بود');const id=created.party_id||created.id;if(customer){const option=el('option','',customerName.value.trim()+(customerPhone.value.trim()?' — '+customerPhone.value.trim():''));option.value=id;customer.appendChild(option);customer.value=String(id);customer.dispatchEvent(new Event('change',{bubbles:true}))}closeCustomerModal();status.textContent='مشتری جدید ثبت شد.'}catch(error){customerStatus.textContent=error?.message||'ثبت مشتری ناموفق بود'}finally{customerSave.disabled=false}};
   const results=await Promise.all([api.get_variants(),api.get_customers(),api.get_accounts(),api.get_app_settings()]);
   if(!results[0]?.ok)throw Error(results[0]?.error||'فهرست کالاها و تنوع‌ها دریافت نشد');
