@@ -3,7 +3,7 @@
  const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
  const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round((n||0)/10))+' تومان';
- const now=new Date(),today=now.toISOString().slice(0,10),month=today.slice(0,8)+'01';
+ const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'),month=today.slice(0,8)+'01';
  const overview=document.getElementById('tab-overview'),income=document.getElementById('tab-income-expense'),debts=document.getElementById('tab-debts-receivables');
  const overviewPanel=el('div','rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
  overviewPanel.appendChild(el('h2','font-headline text-headline-sm','خلاصه مالی ثبت‌شده'));
