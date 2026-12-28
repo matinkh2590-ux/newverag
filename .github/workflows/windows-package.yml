@@ -32,9 +32,9 @@ jobs:
         shell: pwsh
         run: |
           if (!(Test-Path "dist/VeragBusiness/VeragBusiness.exe")) { throw "Desktop executable missing" }
-          if (!(Test-Path "dist/VeragBusiness/index.html")) { throw "Application entry page missing" }
-          if (!(Test-Path "dist/VeragBusiness/screens/new-sale/NewSaleAndBarcode.html")) { throw "Sales UI missing" }
-          if (!(Test-Path "dist/VeragBusiness/assets/js/sales-runtime.js")) { throw "Sales runtime missing" }
+          if (!(Test-Path "dist/VeragBusiness/_internal/index.html")) { throw "Application entry page missing" }
+          if (!(Test-Path "dist/VeragBusiness/_internal/screens/new-sale/NewSaleAndBarcode.html")) { throw "Sales UI missing" }
+          if (!(Test-Path "dist/VeragBusiness/_internal/assets/js/sales-runtime.js")) { throw "Sales runtime missing" }
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build Windows installer
