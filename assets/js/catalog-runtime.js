@@ -1,3 +1,4 @@
+// Barcode label artwork is generated locally by DesktopApi; the UI only previews, downloads and prints it.
 (()=> {
  const tabs=['tab-products','tab-categories','tab-variants','tab-barcodes','tab-warehouses','tab-movements'].map(id=>document.getElementById(id));
  if(!tabs.some(Boolean))return;
