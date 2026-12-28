@@ -61,6 +61,7 @@
  };
  const applyHashTab=()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return;const target=document.querySelector('[data-tab-target="'+CSS.escape(id)+'"]');if(target)target.click()};
  if(location.hash)window.addEventListener('DOMContentLoaded',()=>setTimeout(applyHashTab,0),{once:true});
+ if(document.body&&window.MutationObserver)new MutationObserver(()=>window.VeragMoney?.refreshLabels()).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label']});
  const ready=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true})});
  ready().then(async api=>{
   try{
