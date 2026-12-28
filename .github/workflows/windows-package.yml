@@ -36,6 +36,7 @@ jobs:
         run: |
           if (!(Test-Path "dist/VeragBusiness/VeragBusiness.exe")) { throw "Desktop executable missing" }
           if (!(Test-Path "dist/VeragBusiness/_internal/index.html")) { throw "Application entry page missing" }
+          if (!(Test-Path "dist/VeragBusiness/_internal/screens/onboarding-setup/FirstLaunchSetup.html")) { throw "First-launch onboarding UI missing" }
           if (!(Test-Path "dist/VeragBusiness/_internal/screens/new-sale/NewSaleAndBarcode.html")) { throw "Sales UI missing" }
           if (!(Test-Path "dist/VeragBusiness/_internal/assets/js/sales-runtime.js")) { throw "Sales runtime missing" }
       - name: Install Inno Setup
