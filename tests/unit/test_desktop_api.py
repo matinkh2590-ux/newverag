@@ -231,3 +231,22 @@ def test_desktop_api_renders_qr_label_as_local_png(tmp_path):
     labels = api.get_variant_barcodes(created["variant_id"])
     qr = next(item for item in labels["items"] if item["barcode"] == "VERAG-QR-TEST")
     assert qr["image_data_uri"].startswith("data:image/png;base64,")
+
+
+def test_desktop_api_runs_schema_migrations_once_per_process(tmp_path, monkeypatch):
+    import app.infrastructure.desktop_api as desktop_api_module
+
+    calls = []
+    original = desktop_api_module.apply_migrations
+
+    def counted(connection):
+        calls.append(1)
+        return original(connection)
+
+    monkeypatch.setattr(desktop_api_module, "apply_migrations", counted)
+    api = DesktopApi(tmp_path / "single-migration.sqlite3")
+
+    assert api.get_app_settings()["ok"] is True
+    assert api.get_business_profile()["ok"] is True
+    assert api.get_categories()["ok"] is True
+    assert len(calls) == 1
