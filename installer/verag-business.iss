@@ -21,9 +21,6 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#AppName}
 
-[Languages]
-Name: "persian"; MessagesFile: "compiler:Languages\Persian.isl"
-
 [Files]
 Source: "..\dist\VeragBusiness\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
