@@ -182,7 +182,10 @@ await purchasePage.locator('#vr-purchase-submit').click();
 await purchasePage.waitForFunction(()=>window.__purchases?.length===1);
 const purchasePayload=await purchasePage.evaluate(()=>window.__purchases[0]);
 if(purchasePayload.supplier_id!==2||purchasePayload.lines[0].variant_id!==8)throw new Error('Purchase form did not submit the selected supplier and product');
-await purchasePage.locator('[data-tab-target="tab-purchase-list"]').first().click();
+const purchaseSubnav=purchasePage.locator('[data-tab-target="tab-purchase-list"]').first();
+const purchaseNavGroup=purchaseSubnav.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," nav-group ")][1]');
+if(!(await purchaseSubnav.isVisible()))await purchaseNavGroup.locator(':scope > button').first().click();
+await purchaseSubnav.click();
 if(!(await purchasePage.locator('#tab-purchase-list').textContent()).includes(purchasePayload.document_number))throw new Error('Purchase history did not display the newly saved document');
 await purchasePage.close();
 
