@@ -106,6 +106,8 @@ await barcodePage.addInitScript(()=>{
   create_product_category:async()=>({ok:true,category_id:3}),
   create_variant:async()=>({ok:true,variant_id:11}),
   assign_barcode:async()=>({ok:true,barcode_id:11}),
+  update_product:async payload=>{window.__updatedProduct=payload;window.__catalogProducts=window.__catalogProducts.map(x=>x.product_id===payload.product_id?{...x,product_name:payload.name,sku:payload.sku}:x);return {ok:true}},
+  update_variant:async payload=>{window.__updatedVariant=payload;return {ok:true}},
   post_inventory_adjustment:async()=>({ok:true,movement_id:1})
  } };
 });
@@ -121,6 +123,11 @@ await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visibl
 if(!(await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('VRG-BC-00000010'))throw new Error('New product barcode was not shown after creation');
 if(!(await barcodePage.locator('#barcode-preview-list').textContent()).includes('VRG-BC-00000010'))throw new Error('Newly issued barcode was not displayed in its preview');
 await barcodePage.locator('#close-barcode-modal').click();
+await barcodePage.locator('button[aria-label^="ویرایش کالا کالای تازه"]').click();
+await barcodePage.locator('#tab-products input[placeholder="نام کالا"]').fill('کالای تازه ویرایش‌شده');
+await barcodePage.getByRole('button',{name:'ذخیره تغییرات کالا و تنوع'}).click();
+await barcodePage.waitForFunction(()=>window.__updatedProduct?.name==='کالای تازه ویرایش‌شده'&&window.__updatedVariant?.variant_id===10);
+if(!(await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('به‌روزرسانی شد'))throw new Error('Product edit confirmation was not shown');
 await barcodePage.locator('html').evaluate(node=>node.classList.add('dark'));
 const darkControl=await barcodePage.locator('input[placeholder="نام کالا"]').evaluate(node=>({color:getComputedStyle(node).color,background:getComputedStyle(node).backgroundColor}));
 if(darkControl.color!=='rgb(218, 226, 253)'||darkControl.background!=='rgb(23, 31, 51)')throw new Error('Runtime-generated form controls are not readable in dark mode: '+JSON.stringify(darkControl));
