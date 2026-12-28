@@ -4,7 +4,7 @@
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
  const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round((n||0)/10))+' تومان';
  const qty=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:3}).format((n||0)/1000000);
- const today=new Date().toISOString().slice(0,10),month=today.slice(0,8)+'01';
+ const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'),month=today.slice(0,8)+'01';
  const filter=main.querySelector('div.rounded-md.bg-light-surface-container-lowest');
  const dates=filter?filter.querySelectorAll('input'):[];const start=dates[0],end=dates[1];
  if(start){start.type='date';start.id='vr-report-start';start.value=month}
