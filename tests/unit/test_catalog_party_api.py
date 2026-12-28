@@ -31,7 +31,7 @@ def test_catalog_and_party_api_create_update_and_lookup(tmp_path):
     barcode_values = [value.strip() for value in item["barcodes"].split(",")]
     assert "6261000000009" in barcode_values
     assert any(value.startswith("VRG-BC-") for value in barcode_values)
-    assert api.get_variant_by_barcode("6261000000001")["item"]["variant_id"] == created["variant_id"]
+    assert api.get_variant_by_barcode("6261000000009")["item"]["variant_id"] == created["variant_id"]
 
     second = api.create_variant({
         "product_id": created["product_id"], "title": "مشکی سایز ۳۴",
