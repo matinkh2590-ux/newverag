@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
   "pywebview>=5.0,<7.0",
   "qrcode[pil]>=7.4,<9.0",
+  "python-barcode>=0.15,<0.16",
 ]
 
 [project.scripts]
