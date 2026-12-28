@@ -39,7 +39,7 @@
  if(submit)aside.insertBefore(payLabel,submit);
  const render=()=>{
   if(!body)return;body.replaceChildren();let gross=0,discountTotal=0,costTotal=0;
-  state.lines.forEach((l,i)=>{const v=state.variants.find(x=>x.variant_id===l.variant_id);const rowTotal=Math.max(0,l.qty*l.price-l.discount);const cost=(v&&v.quantity_micros>0)?(v.inventory_value_minor*l.qty*1000000/v.quantity_micros/10):0;gross+=l.qty*l.price;discountTotal+=l.discount;costTotal+=cost;
+  state.lines.forEach((l,i)=>{const v=state.variants.find(x=>x.variant_id===l.variant_id);const rowTotal=Math.max(0,l.qty*l.price-l.discount);const cost=(v&&v.quantity_micros>0)?(v.average_unit_cost_minor*l.qty/10):0;gross+=l.qty*l.price;discountTotal+=l.discount;costTotal+=cost;
    const tr=el('tr');[v?v.product_name+' — '+v.variant_title:'کالا',l.barcode||'—',String(l.qty),money(l.price),money(l.discount),money(rowTotal)].forEach(t=>tr.appendChild(el('td','px-3 py-3 text-sm',t)));
    const td=el('td','px-3 py-3');const rm=el('button','text-light-error','حذف');rm.type='button';rm.onclick=()=>{state.lines.splice(i,1);render()};td.appendChild(rm);tr.appendChild(td);body.appendChild(tr);
   });
@@ -57,7 +57,7 @@
   if(accountSelect){accountSelect.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;accountSelect.appendChild(o)})}
   variant.replaceChildren();state.variants.forEach(v=>{const o=el('option','',v.product_name+' — '+v.variant_title+' | موجودی '+(v.quantity_micros/1000000));o.value=v.variant_id;variant.appendChild(o)});
   if(customer){customer.replaceChildren();const walk=el('option','','مشتری گذری / نقدی');walk.value='';customer.appendChild(walk);state.customers.forEach(x=>{const o=el('option','',x.display_name+(x.phone?' — '+x.phone:''));o.value=x.id;customer.appendChild(o)});customer.onchange=()=>{pay.dataset.touched='';render()}}
-  const averageCostToman=v=>v&&v.quantity_micros>0?(v.inventory_value_minor*1000000/v.quantity_micros/10):0;
+  const averageCostToman=v=>v&&v.quantity_micros>0?Math.round(v.average_unit_cost_minor/10):0;
   const suggestedPriceToman=(v,percent)=>{const avg=averageCostToman(v);return percent>0&&avg>0?Math.round(avg*(1+percent/100)):Math.round((v?.sale_price_minor||0)/10)};
   const pricingSummary=(v,percent)=>'بهای میانگین: '+money(averageCostToman(v))+' | سود هدف این معامله: '+percent+'٪ (Markup) | قیمت پیشنهادی: '+money(suggestedPriceToman(v,percent))+' | قیمت پایه ثبت‌شده: '+money((v?.sale_price_minor||0)/10);
   const setVariant=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v){targetPercent.value=String(targetMarkupPercent);price.value=String(suggestedPriceToman(v,targetMarkupPercent));status.textContent=pricingSummary(v,targetMarkupPercent)+'؛ درصد سود و قیمت این معامله قابل ویرایش‌اند.'}};
