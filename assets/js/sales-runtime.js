@@ -5,7 +5,7 @@
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
  const toman=n=>Math.round(Number(n||0)*10);
  const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round(n||0))+' تومان';
- const state={variants:[],lines:[],customers:[]};
+ const state={variants:[],lines:[],customers:[]};let targetMarkupPercent=0;
  const panel=el('section','rounded-md bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
  panel.appendChild(el('h3','font-title text-title-md','افزودن کالا به فاکتور فروش'));
  const row=el('div','grid grid-cols-1 md:grid-cols-5 gap-2 items-end');
@@ -49,18 +49,21 @@
   if(customer&&customer.value==='')pay.value=String(total);else if(!pay.dataset.touched)pay.value='0';
  };
  const init=async()=>{try{
-  const api=await apiReady(),results=await Promise.all([api.get_variants(),api.get_customers(),api.get_accounts()]);
-  if(!results[0].ok||!results[1].ok||!results[2].ok)throw Error(results[0].error||results[1].error||results[2].error||'دریافت اطلاعات ناموفق بود');
-  state.variants=results[0].items;state.customers=results[1].items;
+  const api=await apiReady(),results=await Promise.all([api.get_variants(),api.get_customers(),api.get_accounts(),api.get_app_settings()]);
+  if(!results[0].ok||!results[1].ok||!results[2].ok||!results[3].ok)throw Error(results.find(x=>!x.ok)?.error||'دریافت اطلاعات ناموفق بود');
+  state.variants=results[0].items;state.customers=results[1].items;targetMarkupPercent=Number(results[3].settings.target_profit_markup_percent||0);
   if(accountSelect){accountSelect.replaceChildren();results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;accountSelect.appendChild(o)})}
   variant.replaceChildren();state.variants.forEach(v=>{const o=el('option','',v.product_name+' — '+v.variant_title+' | موجودی '+(v.quantity_micros/1000000));o.value=v.variant_id;variant.appendChild(o)});
   if(customer){customer.replaceChildren();const walk=el('option','','مشتری گذری / نقدی');walk.value='';customer.appendChild(walk);state.customers.forEach(x=>{const o=el('option','',x.display_name+(x.phone?' — '+x.phone:''));o.value=x.id;customer.appendChild(o)});customer.onchange=()=>{pay.dataset.touched='';render()}}
-  const setVariant=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v)price.value=String(Math.round(v.sale_price_minor/10))};
+  const averageCostToman=v=>v&&v.quantity_micros>0?(v.inventory_value_minor*1000000/v.quantity_micros/10):0;
+  const suggestedPriceToman=v=>{const avg=averageCostToman(v);return targetMarkupPercent>0&&avg>0?Math.round(avg*(1+targetMarkupPercent/100)):Math.round((v?.sale_price_minor||0)/10)};
+  const pricingSummary=v=>'بهای میانگین: '+money(averageCostToman(v))+' | سود هدف: '+targetMarkupPercent+'٪ (Markup روی بهای میانگین) | قیمت پیشنهادی: '+money(suggestedPriceToman(v))+' | قیمت پایه ثبت‌شده: '+money((v?.sale_price_minor||0)/10);
+  const setVariant=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v){price.value=String(suggestedPriceToman(v));status.textContent=pricingSummary(v)+'؛ قیمت معامله قابل ویرایش است.'}};
   variant.onchange=setVariant;setVariant();
   let mobilePoll=null,mobileToken=null;const closeQr=async()=>{if(mobilePoll){clearInterval(mobilePoll);mobilePoll=null}if(mobileToken){await api.stop_mobile_scan_session();mobileToken=null}qrModal.hidden=true;qrButton.disabled=false};qrClose.onclick=closeQr;qrModal.addEventListener('click',e=>{if(e.target===qrModal)closeQr()});if(qrButton)qrButton.onclick=async()=>{qrButton.disabled=true;try{const session=await api.start_mobile_scan_session();if(!session.ok)throw Error(session.error);mobileToken=session.token;qrImage.src=session.qr_data_uri;qrUrl.textContent=session.url;qrStatus.textContent='گوشی و دسکتاپ را به یک Wi-Fi وصل کنید؛ QR را با گوشی باز کنید و از بارکد عکس بگیرید. نشست پس از ۳ دقیقه منقضی می‌شود.';qrModal.hidden=false;let checking=false;mobilePoll=setInterval(async()=>{if(checking||!mobileToken)return;checking=true;try{const result=await api.poll_mobile_scan_session(mobileToken);if(result.status==='received'){clearInterval(mobilePoll);mobilePoll=null;mobileToken=null;qrStatus.textContent='بارکد دریافت شد؛ در حال شناسایی کالا…';barcode.value=result.barcode;barcode.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));qrButton.disabled=false}else if(result.status==='expired'||result.status==='invalid'){clearInterval(mobilePoll);mobilePoll=null;mobileToken=null;qrStatus.textContent='نشست منقضی شد؛ دوباره QR بسازید.';qrButton.disabled=false}}catch(e){qrStatus.textContent=e.message||'خطا در دریافت اسکن'}finally{checking=false}},700)}catch(e){qrStatus.textContent=e.message||'ساخت نشست اسکن ناموفق بود';qrModal.hidden=false;qrButton.disabled=false}};
   const addLine=(v,code)=>{const q=Number(qty.value),p=Number(price.value),d=Number(discount.value||0);if(!v||q<=0||p<0||d<0||d>q*p){status.textContent='مقادیر ردیف فروش معتبر نیست.';return}state.lines.push({variant_id:v.variant_id,qty:q,price:p,discount:d,barcode:code||''});render();status.textContent='کالا به فاکتور اضافه شد؛ هنوز فروشی ثبت نشده است.';barcode.value=''};
   add.onclick=()=>addLine(state.variants.find(x=>x.variant_id===Number(variant.value)),'');
-  barcode.addEventListener('keydown',async e=>{if(e.key!=='Enter')return;e.preventDefault();const code=barcode.value.trim();if(!code)return;try{const r=await api.get_variant_by_barcode(code);if(!r.ok)throw Error(r.error);const v=state.variants.find(x=>x.variant_id===r.item.variant_id);if(!v)throw Error('کالای فعال در فهرست یافت نشد');variant.value=String(v.variant_id);setVariant();const avg=v.quantity_micros>0?(v.inventory_value_minor*1000000/v.quantity_micros/10):0;status.textContent='شناسایی شد: '+v.product_name+' — '+v.variant_title+' | موجودی: '+(v.quantity_micros/1000000)+' | بهای میانگین: '+money(avg)+' | قیمت پایه: '+money(v.sale_price_minor/10)+'؛ قیمت معامله را بررسی کنید و سپس کالا را به فاکتور بیفزایید.'}catch(err){status.textContent=err.message||'بارکد یافت نشد'}});
+  barcode.addEventListener('keydown',async e=>{if(e.key!=='Enter')return;e.preventDefault();const code=barcode.value.trim();if(!code)return;try{const r=await api.get_variant_by_barcode(code);if(!r.ok)throw Error(r.error);const v=state.variants.find(x=>x.variant_id===r.item.variant_id);if(!v)throw Error('کالای فعال در فهرست یافت نشد');variant.value=String(v.variant_id);setVariant();status.textContent='شناسایی شد: '+v.product_name+' — '+v.variant_title+' | موجودی: '+(v.quantity_micros/1000000)+' | '+pricingSummary(v)+'؛ قیمت معامله را بررسی کنید و سپس کالا را به فاکتور بیفزایید.'}catch(err){status.textContent=err.message||'بارکد یافت نشد'}});
   pay.addEventListener('input',()=>pay.dataset.touched='1');
   if(submit)submit.onclick=async()=>{if(!state.lines.length){status.textContent='ابتدا کالا به فاکتور اضافه کنید.';return}
    const total=state.lines.reduce((s,l)=>s+l.qty*l.price-l.discount,0),paid=Number(pay.value||0);
