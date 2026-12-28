@@ -145,7 +145,7 @@
     </div>
   </div>
 
-  <!-- مودال تأیید ثبت مرجوعی -->
+  <!-- ناوبری فاکتورها و مرجوعی -->
   <script>
     (function () {
 
@@ -171,12 +171,6 @@
 
       document.querySelectorAll('[data-tab-target]').forEach(btn => {
         btn.addEventListener('click', () => activateTab(btn.dataset.tabTarget));
-      });
-
-      const rModal = document.getElementById('return-modal');
-      document.getElementById('open-return-modal-btn').addEventListener('click', () => { rModal.hidden = false; });
-      ['cancel-return-modal', 'confirm-return-modal'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => { rModal.hidden = true; });
       });
     })();
   </script>
