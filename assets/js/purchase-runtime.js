@@ -5,7 +5,7 @@
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
  const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round(n||0))+' تومان';
  const rial=n=>Math.round(Number(n||0)*10);
- const state={variants:[],lines:[],expenses:[]};
+ let api;const state={variants:[],lines:[],expenses:[]};
  const historyTab=document.getElementById('tab-purchase-list');
  let purchaseHistory=[];
  const historyPanel=el('div','w-full min-w-0 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
@@ -70,7 +70,7 @@
   if(balance)balance.textContent=money(Math.max(0,total-payment));
  };
  const init=async()=>{try{
-  const api=await apiReady();try{await refreshPurchaseHistory()}catch(historyError){historyStatus.textContent=historyError.message||'تاریخچه خرید بارگذاری نشد'}const results=await Promise.all([api.get_suppliers(),api.get_variants(),api.get_accounts()]);
+  api=await apiReady();try{await refreshPurchaseHistory()}catch(historyError){historyStatus.textContent=historyError.message||'تاریخچه خرید بارگذاری نشد'}const results=await Promise.all([api.get_suppliers(),api.get_variants(),api.get_accounts()]);
   if(!results[0]?.ok||!results[1]?.ok)throw Error(results[0]?.error||results[1]?.error||'فهرست تأمین‌کنندگان یا کالاها دریافت نشد');
   state.variants=Array.isArray(results[1].items)?results[1].items:[];
   if(account)account.replaceChildren();if(account&&results[2]?.ok)results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;account.appendChild(o)});
