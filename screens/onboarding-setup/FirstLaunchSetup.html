@@ -53,7 +53,7 @@
 
       <div class="flex flex-col gap-gutter-xs">
         <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">انتخاب خانواده کسب‌وکار و شغل</h1>
-        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">وراگ بیزینس ابزارهای فروش، انبار و گزارش‌ها را دقیقاً متناسب با شغل شما تنظیم می‌کند (پشتیبانی از ۱۱۰ شغل در ۴ خانواده).</p>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">وراگ بیزینس ابزارهای فروش، انبار و گزارش‌ها را دقیقاً متناسب با شغل شما تنظیم می‌کند (انتخاب خانواده و شغل متناسب با کسب‌وکار شما).</p>
       </div>
 
       <!-- انتخاب ۴ خانواده کسب‌وکار -->
@@ -84,19 +84,19 @@
       <div class="flex flex-col gap-gutter-md">
         <label class="relative flex items-center">
           <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute right-3 pointer-events-none">search</span>
-          <input id="occupation-search" type="search" placeholder="جستجو در میان ۱۱۰ شغل (مثلاً: پوشاک، سوپرمارکت، تعمیرات موبایل)..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pr-10 pl-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+          <input id="occupation-search" type="search" placeholder="جستجو در میان مشاغل ثبت‌شده..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pr-10 pl-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
         </label>
 
         <div id="occupation-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-gutter-sm max-h-52 overflow-y-auto p-1">
-          <button type="button" class="occ-item p-gutter-md rounded border-2 border-light-primary bg-light-primary/5 text-right font-label text-label-lg text-light-primary" data-design-text-token="label-lg">فروشگاه پوشاک و بوتیک</button>
-          <button type="button" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">کیف، کفش و چرم</button>
-          <button type="button" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">پوشاک بچگانه و نوزاد</button>
-          <button type="button" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">سوپرمارکت و خواربارفروشی</button>
-          <button type="button" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">فروشگاه لوازم آرایشی و بهداشتی</button>
-          <button type="button" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">تعمیرات و خدمات موبایل</button>
-          <button type="button" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">دکوراسیون داخلی و پیمانکاری</button>
-          <button type="button" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">لوازم خانگی و صوتی‌تصویری</button>
-          <button type="button" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">ابزارآلات و یراق</button>
+          <button type="button" data-family="retail-clothing" class="occ-item p-gutter-md rounded border-2 border-light-primary bg-light-primary/5 text-right font-label text-label-lg text-light-primary" data-design-text-token="label-lg">فروشگاه پوشاک و بوتیک</button>
+          <button type="button" data-family="retail-clothing" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">کیف، کفش و چرم</button>
+          <button type="button" data-family="retail-clothing" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">پوشاک بچگانه و نوزاد</button>
+          <button type="button" data-family="grocery" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">سوپرمارکت و خواربارفروشی</button>
+          <button type="button" data-family="retail-clothing" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">فروشگاه لوازم آرایشی و بهداشتی</button>
+          <button type="button" data-family="services" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">تعمیرات و خدمات موبایل</button>
+          <button type="button" data-family="projects" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">دکوراسیون داخلی و پیمانکاری</button>
+          <button type="button" data-family="retail-clothing" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">لوازم خانگی و صوتی‌تصویری</button>
+          <button type="button" data-family="retail-clothing" class="occ-item p-gutter-md rounded border border-light-outline-variant/60 bg-light-surface-container-low/40 text-right font-label text-label-lg text-light-on-surface hover:border-light-primary" data-design-text-token="label-lg">ابزارآلات و یراق</button>
         </div>
       </div>
 
@@ -134,23 +134,57 @@
   <script>
     (function () {
       const searchInput = document.getElementById('occupation-search');
-      const items = document.querySelectorAll('.occ-item');
-      searchInput.addEventListener('input', () => {
-        const q = searchInput.value.trim();
+      const familyButtons = [...document.querySelectorAll('.family-btn')];
+      const items = [...document.querySelectorAll('.occ-item')];
+      if (!searchInput || !familyButtons.length || !items.length) return;
+      const normalize = value => String(value || '').toLocaleLowerCase('fa')
+        .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').trim();
+      let activeFamily = familyButtons[0].dataset.family;
+      const setSelected = selected => {
         items.forEach(item => {
-          item.hidden = q.length > 0 && !item.textContent.includes(q);
+          const active = item === selected;
+          item.classList.toggle('border-2', active);
+          item.classList.toggle('border-light-primary', active);
+          item.classList.toggle('bg-light-primary/5', active);
+          item.classList.toggle('text-light-primary', active);
+          item.classList.toggle('border', !active);
+          item.classList.toggle('border-light-outline-variant/60', !active);
+          item.classList.toggle('bg-light-surface-container-low/40', !active);
+          item.classList.toggle('text-light-on-surface', !active);
+          item.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
-      });
-      items.forEach(item => {
-        item.addEventListener('click', () => {
-          items.forEach(i => {
-            i.classList.remove('border-2', 'border-light-primary', 'bg-light-primary/5', 'text-light-primary');
-            i.classList.add('border', 'border-light-outline-variant/60', 'text-light-on-surface');
+      };
+      const applyFilter = () => {
+        const query = normalize(searchInput.value);
+        items.forEach(item => {
+          const inFamily = item.dataset.family === activeFamily;
+          const matchesQuery = !query || normalize(item.textContent).includes(query);
+          item.hidden = !(inFamily && matchesQuery);
+        });
+      };
+      familyButtons.forEach(button => {
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => {
+          activeFamily = button.dataset.family;
+          familyButtons.forEach(other => {
+            const active = other === button;
+            other.setAttribute('aria-pressed', active ? 'true' : 'false');
+            other.classList.toggle('border-2', active);
+            other.classList.toggle('border-light-primary', active);
+            other.classList.toggle('bg-light-primary/5', active);
+            other.classList.toggle('border', !active);
+            other.classList.toggle('border-light-outline-variant/60', !active);
+            other.classList.toggle('bg-light-surface-container-low/50', !active);
           });
-          item.classList.remove('border', 'border-light-outline-variant/60', 'text-light-on-surface');
-          item.classList.add('border-2', 'border-light-primary', 'bg-light-primary/5', 'text-light-primary');
+          setSelected(null);
+          applyFilter();
         });
       });
+      items.forEach(item => item.addEventListener('click', () => setSelected(item)));
+      searchInput.addEventListener('input', applyFilter);
+      familyButtons[0].setAttribute('aria-pressed', 'true');
+      setSelected(items.find(item => item.dataset.family === activeFamily) || null);
+      applyFilter();
     })();
   </script>
 
