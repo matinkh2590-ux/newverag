@@ -71,7 +71,6 @@
    if(payment<0||payment>total){status.textContent='مبلغ پرداختی از جمع فاکتور بیشتر است.';return}
    if(payment>0&&!account?.value){status.textContent='برای ثبت پرداخت، ابتدا یک حساب صندوق یا بانک ایجاد کنید.';return}
    if(!supplier.value){status.textContent='ابتدا تأمین‌کننده را انتخاب کنید.';return}
-   if(payment>0&&!account?.value){status.textContent='برای ثبت پرداخت، ابتدا یک حساب صندوق یا بانک ایجاد کنید.';return}
    if(state.expenses.some(e=>!e.title.trim()||e.amount<=0)){status.textContent='عنوان و مبلغ هزینه‌های مشترک را تکمیل یا ردیف خالی را حذف کنید.';return}
    const payload={document_number:number.value.trim(),supplier_id:Number(supplier.value),document_date:date.value,currency_code:'IRR',paid_minor:rial(payment),account_id:payment>0?Number(account.value):null,lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_cost_minor:rial(l.price),discount_minor:rial(l.discount),specific_expense_minor:rial(l.specific)})),shared_expenses:state.expenses.map(e=>({title:e.title.trim(),amount_minor:rial(e.amount)}))};
    submit.disabled=true;try{const r=await api.post_purchase(payload);if(!r.ok)throw Error(r.error);status.textContent='فاکتور خرید ثبت شد. شناسه: '+r.document_id;status.className='text-sm text-success';state.lines=[];state.expenses=[];renderExpenses();refresh()}catch(e){status.textContent=e.message||'ثبت خرید ناموفق بود';status.className='text-sm text-light-error'}finally{submit.disabled=false}
