@@ -3,8 +3,8 @@
  const $=id=>document.getElementById(id);
  const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
- const toman=n=>Math.round(Number(n||0)*10);
- const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round(n||0))+' تومان';
+ const toman=n=>window.VeragMoney.toMinor(n);
+ const money=n=>window.VeragMoney.formatDisplay(n);
  // Suggested pricing uses moving weighted-average cost; transaction prices remain editable.
  const state={variants:[],lines:[],customers:[]};let targetMarkupPercent=0;
  const panel=el('section','rounded-md bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
@@ -51,7 +51,7 @@
  const closeCustomerModal=()=>{customerModal.hidden=true;customerStatus.textContent='';customerName.value='';customerPhone.value='';customerAddButton?.focus()};customerCancel.onclick=closeCustomerModal;
  const render=()=>{
   if(!body)return;body.replaceChildren();let gross=0,discountTotal=0,costTotal=0;
-  state.lines.forEach((l,i)=>{const v=state.variants.find(x=>x.variant_id===l.variant_id);const rowTotal=Math.max(0,l.qty*l.price-l.discount);const cost=(v&&v.quantity_micros>0)?(v.average_unit_cost_minor*l.qty/10):0;gross+=l.qty*l.price;discountTotal+=l.discount;costTotal+=cost;
+  state.lines.forEach((l,i)=>{const v=state.variants.find(x=>x.variant_id===l.variant_id);const rowTotal=Math.max(0,l.qty*l.price-l.discount);const cost=(v&&v.quantity_micros>0)?(window.VeragMoney.fromMinor(v.average_unit_cost_minor)*l.qty):0;gross+=l.qty*l.price;discountTotal+=l.discount;costTotal+=cost;
    const tr=el('tr');[v?v.product_name+' — '+v.variant_title:'کالا',l.barcode||'—',String(l.qty),money(l.price),money(l.discount),money(rowTotal)].forEach(t=>tr.appendChild(el('td','px-3 py-3 text-sm',t)));
    const td=el('td','px-3 py-3');const rm=el('button','text-light-error','حذف');rm.type='button';rm.onclick=()=>{state.lines.splice(i,1);render()};td.appendChild(rm);tr.appendChild(td);body.appendChild(tr);
   });
@@ -71,13 +71,13 @@
   state.variants=Array.isArray(results[0].items)?results[0].items:[];
   state.customers=results[1]?.ok&&Array.isArray(results[1].items)?results[1].items:[];
   targetMarkupPercent=results[3]?.ok?Number(results[3].settings.target_profit_markup_percent||0):0;
-  if(accountSelect){accountSelect.replaceChildren();if(results[2]?.ok)results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(x.balance_minor/10));o.value=x.id;accountSelect.appendChild(o)})}
+  if(accountSelect){accountSelect.replaceChildren();if(results[2]?.ok)results[2].items.filter(x=>x.is_active).forEach(x=>{const o=el('option','',x.account_name+' — '+money(window.VeragMoney.fromMinor(x.balance_minor)));o.value=x.id;accountSelect.appendChild(o)})}
   variant.replaceChildren();state.variants.forEach(v=>{const o=el('option','',v.product_name+' — '+v.variant_title+' | موجودی '+(v.quantity_micros/1000000));o.value=v.variant_id;variant.appendChild(o)});
   if(customer){customer.replaceChildren();const walk=el('option','','مشتری گذری / نقدی');walk.value='';customer.appendChild(walk);state.customers.forEach(x=>{const o=el('option','',x.display_name+(x.phone?' — '+x.phone:''));o.value=x.id;customer.appendChild(o)});customer.onchange=()=>{pay.dataset.touched='';render()}}
   if(!results[1]?.ok||!results[2]?.ok||!results[3]?.ok)status.textContent='برخی فهرست‌های جانبی بارگذاری نشدند؛ اسکن و افزودن کالا فعال است. برای ثبت پرداخت نقدی، حساب صندوق/بانک لازم است.';
-  const averageCostToman=v=>v&&v.quantity_micros>0?Math.round(v.average_unit_cost_minor/10):0;
-  const suggestedPriceToman=(v,percent)=>{const avg=averageCostToman(v);return percent>0&&avg>0?Math.round(avg*(1+percent/100)):Math.round((v?.sale_price_minor||0)/10)};
-  const pricingSummary=(v,percent)=>'بهای میانگین: '+money(averageCostToman(v))+' | سود هدف این معامله: '+percent+'٪ (Markup) | قیمت پیشنهادی: '+money(suggestedPriceToman(v,percent))+' | قیمت پایه ثبت‌شده: '+money((v?.sale_price_minor||0)/10);
+  const averageCostToman=v=>v&&v.quantity_micros>0?window.VeragMoney.fromMinor(v.average_unit_cost_minor):0;
+  const suggestedPriceToman=(v,percent)=>{const avg=averageCostToman(v);return percent>0&&avg>0?Math.round(avg*(1+percent/100)):window.VeragMoney.fromMinor(v?.sale_price_minor||0)};
+  const pricingSummary=(v,percent)=>'بهای میانگین: '+money(averageCostToman(v))+' | سود هدف این معامله: '+percent+'٪ (Markup) | قیمت پیشنهادی: '+money(suggestedPriceToman(v,percent))+' | قیمت پایه ثبت‌شده: '+money(window.VeragMoney.fromMinor(v?.sale_price_minor||0));
   const setVariant=()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value));if(v){targetPercent.value=String(targetMarkupPercent);price.value=String(suggestedPriceToman(v,targetMarkupPercent));status.textContent=pricingSummary(v,targetMarkupPercent)+'؛ درصد سود و قیمت این معامله قابل ویرایش‌اند.'}};
   targetPercent.addEventListener('input',()=>{const v=state.variants.find(x=>x.variant_id===Number(variant.value)),percent=Number(targetPercent.value);if(!v)return;if(!Number.isFinite(percent)||percent<0||percent>500){status.textContent='درصد سود این معامله باید بین صفر تا ۵۰۰ باشد.';return}price.value=String(suggestedPriceToman(v,percent));status.textContent=pricingSummary(v,percent)+'؛ قیمت پیشنهادی به‌روزرسانی شد.'});
   variant.onchange=setVariant;setVariant();
@@ -88,7 +88,7 @@
   const addLine=(v,code,values={})=>{const q=Number(values.qty??qty.value),p=Number(values.price??price.value),d=Number(values.discount??discount.value??0),percent=Number(values.percent??targetPercent.value);if(!v||!Number.isFinite(q)||!Number.isFinite(p)||!Number.isFinite(d)||!Number.isFinite(percent)||q<=0||p<0||percent<0||percent>500||d<0||d>q*p){status.textContent='مقادیر ردیف فروش معتبر نیست.';return false}state.lines.push({variant_id:v.variant_id,qty:q,price:p,discount:d,barcode:code||''});render();status.textContent='کالا به فاکتور اضافه شد؛ هنوز فروشی ثبت نشده است.';barcode.value='';return true};
   const syncModalPrice=()=>{if(!modalVariant)return;const percent=Number(confirmPercent.value);if(!Number.isFinite(percent)||percent<0||percent>500){status.textContent='درصد سود این معامله باید بین صفر تا ۵۰۰ باشد.';return}confirmPrice.value=String(suggestedPriceToman(modalVariant,percent))};
   const syncModalPercent=()=>{if(!modalVariant)return;const cost=averageCostToman(modalVariant),p=Number(confirmPrice.value);if(cost>0&&Number.isFinite(p)&&p>=0)confirmPercent.value=String(Math.max(0,Math.min(500,((p/cost)-1)*100)).toFixed(1))};
-  const openConfirm=(v,code)=>{if(!confirmModal||!v){status.textContent='پنجره تأیید کالا در دسترس نیست.';return}pendingScan={variant_id:v.variant_id,barcode:code};modalVariant=v;confirmProduct.textContent=v.product_name||'—';confirmVariant.textContent=v.variant_title||'—';confirmBarcode.textContent=code||v.variant_code||'—';confirmStock.textContent=(v.quantity_micros/1000000).toLocaleString('fa-IR')+' عدد';confirmCost.textContent=money(averageCostToman(v));confirmBasePrice.textContent=money((v.sale_price_minor||0)/10);confirmPercent.value=String(targetMarkupPercent);confirmPrice.value=String(suggestedPriceToman(v,targetMarkupPercent));confirmQty.value='1';confirmDiscount.value='0';confirmModal.hidden=false;confirmQty.focus()};
+  const openConfirm=(v,code)=>{if(!confirmModal||!v){status.textContent='پنجره تأیید کالا در دسترس نیست.';return}pendingScan={variant_id:v.variant_id,barcode:code};modalVariant=v;confirmProduct.textContent=v.product_name||'—';confirmVariant.textContent=v.variant_title||'—';confirmBarcode.textContent=code||v.variant_code||'—';confirmStock.textContent=(v.quantity_micros/1000000).toLocaleString('fa-IR')+' عدد';confirmCost.textContent=money(averageCostToman(v));confirmBasePrice.textContent=money(window.VeragMoney.fromMinor(v.sale_price_minor||0));confirmPercent.value=String(targetMarkupPercent);confirmPrice.value=String(suggestedPriceToman(v,targetMarkupPercent));confirmQty.value='1';confirmDiscount.value='0';confirmModal.hidden=false;confirmQty.focus()};
   if(confirmPercent)confirmPercent.addEventListener('input',syncModalPrice);
   if(confirmPrice)confirmPrice.addEventListener('input',syncModalPercent);
   if($('close-confirm-btn'))$('close-confirm-btn').onclick=closeConfirm;
