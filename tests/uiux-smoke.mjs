@@ -57,7 +57,8 @@ try {
  await pricingPage.locator('#confirm-modal:not([hidden])').waitFor({state:'visible',timeout:5000});
 } catch {
  const scanStatus=await pricingPage.locator('main [role="status"]').allTextContents();
- throw new Error('Barcode lookup completed but confirmation modal did not open. Lookup: '+JSON.stringify(await pricingPage.evaluate(()=>window.__barcodeLookupCalls))+'; status: '+JSON.stringify(scanStatus));
+ const modalElements=await pricingPage.evaluate(()=>Object.fromEntries(['confirm-modal','confirm-product-name','confirm-variant-name','confirm-barcode','confirm-stock','confirm-cost','confirm-base-price','profit-pct-input','sell-price-input','confirm-qty-input','confirm-discount-input'].map(id=>[id,Boolean(document.getElementById(id))])));
+ throw new Error('Barcode lookup completed but confirmation modal did not open. Lookup: '+JSON.stringify(await pricingPage.evaluate(()=>window.__barcodeLookupCalls))+'; status: '+JSON.stringify(scanStatus)+'; modal elements: '+JSON.stringify(modalElements));
 }
 if(await pricingPage.locator('#confirm-product-name').textContent()!=='آزمایش')throw new Error('Scanned product details were not loaded into the confirmation modal');
 const confirmPercent=pricingPage.locator('#profit-pct-input');
