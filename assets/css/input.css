@@ -6,3 +6,77 @@
 html, body { max-width: 100%; }
 [hidden] { display: none !important; }
 .material-symbols-outlined { display: inline-block; line-height: 1; vertical-align: middle; }
+
+/* Dark appearance must also cover controls and runtime-generated UI. */
+@layer base {
+  html.dark body { color: #DAE2FD; }
+  html.dark input,
+  html.dark select,
+  html.dark textarea {
+    color: #DAE2FD;
+    background-color: #171F33;
+    border-color: #434654;
+    color-scheme: dark;
+  }
+  html.dark input::placeholder,
+  html.dark textarea::placeholder { color: #AEB6CC; opacity: 1; }
+  html.dark option { color: #DAE2FD; background: #171F33; }
+  html.dark .text-light-on-background,
+  html.dark .text-light-on-surface { color: #DAE2FD !important; }
+  html.dark .text-light-on-surface-variant { color: #C3C6D6 !important; }
+  html.dark .text-light-primary { color: #B2C5FF !important; }
+  html.dark .text-light-error { color: #FFB4AB !important; }
+  html.dark .bg-light-background { background-color: #0B1326 !important; }
+  html.dark .bg-light-surface-bright,
+  html.dark .bg-light-surface-container-lowest { background-color: #171F33 !important; }
+  html.dark .bg-light-surface-container,
+  html.dark .bg-light-surface-container-low,
+  html.dark .bg-light-surface-container-high { background-color: #222A3D !important; }
+  html.dark .border-light-outline-variant { border-color: #434654 !important; }
+  html.dark .bg-light-primary { background-color: #B2C5FF !important; }
+  html.dark .text-light-on-primary { color: #002B73 !important; }
+}
+
+/* A clear, nested hierarchy for sidebar sub-navigation. */
+.nav-group { display: flex; flex-direction: column; gap: 3px; }
+.nav-group > a,
+.nav-group > button { min-height: 38px; border-radius: 8px; }
+.nav-group > div.mt-gutter-xs,
+.nav-group > .nav-children {
+  margin: 3px 12px 7px 0;
+  padding: 6px 8px 6px 5px;
+  border-right: 2px solid rgba(0,165,254,.48);
+  border-radius: 0 8px 8px 0;
+  background: rgba(30,41,66,.42);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nav-group > div.mt-gutter-xs > a,
+.nav-group > div.mt-gutter-xs > button,
+.nav-group > .nav-children > a,
+.nav-group > .nav-children > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: right;
+  white-space: normal;
+  transition: background-color .12s ease, color .12s ease;
+}
+.nav-group > div.mt-gutter-xs > a:hover,
+.nav-group > div.mt-gutter-xs > button:hover,
+.nav-group > .nav-children > a:hover,
+.nav-group > .nav-children > button:hover { background: rgba(148,163,184,.12); }
+.nav-group [aria-current="page"],
+.nav-group [aria-current="true"] { background: rgba(0,165,254,.15); color: #7DD3FC !important; font-weight: 700; }
+.verag-brand-logo { display:block; width:auto; height:30px; max-width:150px; object-fit:contain; flex:none; }
+@media (max-width:767px) {
+  .nav-group > div.mt-gutter-xs,
+  .nav-group > .nav-children { margin-right: 8px; }
+  .verag-brand-logo { height:28px; max-width:132px; }
+}
