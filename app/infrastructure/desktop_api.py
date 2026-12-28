@@ -366,8 +366,8 @@ class DesktopApi:
         allowed = {"business_family", "business_occupation", "display_unit", "theme_mode", "target_profit_markup_percent", "font_scale"}
         if setting_key not in allowed or not isinstance(setting_value, str):
             return self._error(DocumentError("unsupported application setting"))
-        if setting_key == "display_unit" and setting_value != "toman":
-            return self._error(DocumentError("only toman display is currently supported"))
+        if setting_key == "display_unit" and setting_value not in {"toman", "rial"}:
+            return self._error(DocumentError("display_unit must be toman or rial"))
         if setting_key == "theme_mode" and setting_value not in {"light", "dark", "system"}:
             return self._error(DocumentError("theme_mode must be light, dark, or system"))
         if setting_key == "font_scale" and setting_value not in {"small", "medium", "large"}:
