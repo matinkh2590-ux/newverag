@@ -37,6 +37,18 @@
  const pay=el('input','w-full rounded border px-3 py-2');pay.type='number';pay.min='0';pay.value='0';pay.id='vr-sale-paid';
  const payLabel=el('label','flex flex-col gap-1');payLabel.append(el('span','text-sm','مبلغ دریافتی (تومان)'),pay);
  if(submit)aside.insertBefore(payLabel,submit);
+ const customerAddButton=aside?Array.from(aside.querySelectorAll('button')).find(b=>(b.textContent||'').includes('مشتری جدید')):null;
+ const customerModal=el('div','fixed inset-0 z-[21000] bg-black/60 flex items-center justify-center p-4');customerModal.hidden=true;
+ const customerCard=el('div','w-full max-w-sm rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container p-5 flex flex-col gap-3');
+ customerCard.appendChild(el('h3','font-title text-title-lg','ثبت مشتری جدید'));
+ const customerName=el('input','w-full rounded border px-3 py-2');customerName.placeholder='نام مشتری';customerName.autocomplete='name';
+ const customerPhone=el('input','w-full rounded border px-3 py-2');customerPhone.placeholder='شماره تماس (اختیاری)';customerPhone.inputMode='tel';
+ const customerStatus=el('p','text-sm');customerStatus.setAttribute('role','status');
+ const customerActions=el('div','flex gap-2 justify-end');
+ const customerCancel=el('button','rounded border px-4 py-2','انصراف');customerCancel.type='button';
+ const customerSave=el('button','rounded bg-light-primary text-light-on-primary px-4 py-2','ثبت مشتری');customerSave.type='button';
+ customerActions.append(customerCancel,customerSave);customerCard.append(customerName,customerPhone,customerStatus,customerActions);customerModal.appendChild(customerCard);document.body.appendChild(customerModal);
+ const closeCustomerModal=()=>{customerModal.hidden=true;customerStatus.textContent='';customerName.value='';customerPhone.value='';customerAddButton?.focus()};customerCancel.onclick=closeCustomerModal;
  const render=()=>{
   if(!body)return;body.replaceChildren();let gross=0,discountTotal=0,costTotal=0;
   state.lines.forEach((l,i)=>{const v=state.variants.find(x=>x.variant_id===l.variant_id);const rowTotal=Math.max(0,l.qty*l.price-l.discount);const cost=(v&&v.quantity_micros>0)?(v.average_unit_cost_minor*l.qty/10):0;gross+=l.qty*l.price;discountTotal+=l.discount;costTotal+=cost;
@@ -51,7 +63,10 @@
   if(customer&&customer.value==='')pay.value=String(total);else if(!pay.dataset.touched)pay.value='0';
  };
  const init=async()=>{try{
-  const api=await apiReady(),results=await Promise.all([api.get_variants(),api.get_customers(),api.get_accounts(),api.get_app_settings()]);
+  const api=await apiReady();
+  if(customerAddButton){const fresh=customerAddButton.cloneNode(true);customerAddButton.replaceWith(fresh);fresh.onclick=()=>{customerModal.hidden=false;customerName.focus()}}
+  customerSave.onclick=async()=>{if(!customerName.value.trim()){customerStatus.textContent='نام مشتری را وارد کنید.';customerName.focus();return}customerSave.disabled=true;try{const created=await api.create_party({party_type:'customer',display_name:customerName.value.trim(),phone:customerPhone.value.trim()||null});if(!created?.ok)throw Error(created?.error||'ثبت مشتری ناموفق بود');const id=created.party_id||created.id;if(customer){const option=el('option','',customerName.value.trim()+(customerPhone.value.trim()?' — '+customerPhone.value.trim():''));option.value=id;customer.appendChild(option);customer.value=String(id);customer.dispatchEvent(new Event('change',{bubbles:true}))}closeCustomerModal();status.textContent='مشتری جدید ثبت شد.'}catch(error){customerStatus.textContent=error?.message||'ثبت مشتری ناموفق بود'}finally{customerSave.disabled=false}};
+  const results=await Promise.all([api.get_variants(),api.get_customers(),api.get_accounts(),api.get_app_settings()]);
   if(!results[0]?.ok)throw Error(results[0]?.error||'فهرست کالاها و تنوع‌ها دریافت نشد');
   state.variants=Array.isArray(results[0].items)?results[0].items:[];
   state.customers=results[1]?.ok&&Array.isArray(results[1].items)?results[1].items:[];
