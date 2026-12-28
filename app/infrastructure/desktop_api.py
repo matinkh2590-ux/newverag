@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import base64
 import json
 import sqlite3
+from io import BytesIO
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from contextlib import closing
@@ -18,6 +20,34 @@ from app.infrastructure.database.connection import connect
 from app.infrastructure.database.migrations.runner import apply_migrations
 from app.infrastructure.mobile_scanner import MobileScannerError, MobileScannerServer
 from app.infrastructure.backup_service import BackupError, create_backup, list_backups, restore_backup
+
+
+def _barcode_image_data_uri(value: str, symbology: str) -> str:
+    """Render a printable barcode locally; no external image service is used."""
+    if symbology == "QR":
+        import qrcode
+        image = qrcode.make(value, box_size=6, border=2)
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+        return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+    import barcode
+    from barcode.writer import SVGWriter
+    formats = {"EAN13": "ean13", "EAN8": "ean8", "UPCA": "upc", "CODE128": "code128"}
+    format_name = formats.get(symbology)
+    if format_name is None:
+        raise ValueError(f"unsupported barcode symbology: {symbology}")
+    barcode_type = barcode.get_barcode_class(format_name)
+    rendered = barcode_type(value, writer=SVGWriter())
+    buffer = BytesIO()
+    rendered.write(buffer, options={
+        "module_width": 0.22,
+        "module_height": 12.0,
+        "font_size": 8,
+        "text_distance": 2,
+        "quiet_zone": 2,
+    })
+    return "data:image/svg+xml;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
 def default_database_path() -> Path:
@@ -448,6 +478,13 @@ class DesktopApi:
                 items = [dict(row) for row in rows]
                 if not items and variant["variant_code"]:
                     items.append({"barcode": variant["variant_code"], "symbology": "CODE128"})
+                for item in items:
+                    try:
+                        item["image_data_uri"] = _barcode_image_data_uri(
+                            item["barcode"], item["symbology"]
+                        )
+                    except Exception as exc:
+                        item["render_error"] = str(exc)
                 return {"ok": True, "variant": dict(variant), "items": items}
         except (CatalogError, sqlite3.Error) as exc:
             return self._error(exc)
