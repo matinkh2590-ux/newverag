@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: stage3-database-tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   database-tests:
     runs-on: ubuntu-latest
