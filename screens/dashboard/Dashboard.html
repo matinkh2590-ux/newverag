@@ -239,36 +239,18 @@
 
           <!-- اعلان‌ها -->
           <div class="relative">
-            <button id="notif-toggle-btn" type="button" aria-label="اعلان‌ها" class="w-9 h-9 rounded flex items-center justify-center bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
+            <button id="notif-toggle-btn" type="button" aria-label="اعلان‌ها" aria-expanded="false" class="w-9 h-9 rounded flex items-center justify-center bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change">
               <span class="material-symbols-outlined text-[20px]">notifications</span>
-              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="absolute -top-1 -left-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums">
-                <span data-design-text-token="label-sm">۳</span>
-              </span>
             </button>
-
-            <!-- پنل کشویی اعلان‌ها -->
             <div id="notif-panel" hidden class="absolute left-0 mt-2 w-80 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant/50 dark:border-dark-outline-variant/50 shadow-lg p-gutter-md z-40">
-              <div class="flex items-center justify-between pb-gutter-sm mb-gutter-sm border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">اعلان‌های مهم</span>
-                <span class="font-label text-label-sm text-light-primary dark:text-dark-primary" data-design-text-token="label-sm">۳ مورد خوانده‌نشده</span>
-              </div>
-              <div class="flex flex-col gap-gutter-sm">
-                <div class="p-gutter-sm rounded bg-warning-container/40 text-light-on-surface dark:text-dark-on-surface">
-                  <p class="font-label text-label-md" data-design-text-token="label-md">کمبود موجودی ۳ تنوع کالا</p>
-                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">پیراهن کتان سرمه‌ای (L) به کمتر از ۳ عدد رسید.</p>
-                </div>
-                <div class="p-gutter-sm rounded bg-info-container/40 text-light-on-surface dark:text-dark-on-surface">
-                  <p class="font-label text-label-md" data-design-text-token="label-md">یادآوری پشتیبان‌گیری هفتگی</p>
-                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">آخرین نسخه پشتیبان ۵ روز پیش ثبت شده است.</p>
-                </div>
-              </div>
+              <p class="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">اعلان فعالی برای نمایش وجود ندارد.</p>
             </div>
           </div>
 
           <!-- منوی کاربر -->
           <div class="flex items-center gap-gutter-sm pr-gutter-sm border-r border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-            <div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-label text-label-md">ع</div>
-            <span class="hidden md:inline font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">علیرضا محمدی</span>
+            <div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-label text-label-md">و</div>
+            <span class="hidden md:inline font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-business-name></span>
           </div>
         </div>
       </header>
