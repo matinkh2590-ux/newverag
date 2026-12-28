@@ -26,7 +26,7 @@ await pricingPage.addInitScript(()=>{window.__postedSales=[];window.__barcodeLoo
 const pricingFile=path.join(root,'screens','new-sale','NewSaleAndBarcode.html');
 await pricingPage.goto('file://'+pricingFile,{waitUntil:'domcontentloaded'});
 const percentInput=pricingPage.locator('input[aria-label="درصد سود هدف برای این معامله"]');
-const priceInput=pricingPage.locator('input[placeholder="قیمت فروش (تومان)"]');
+const priceInput=pricingPage.locator('#tab-products input[placeholder="قیمت فروش (تومان)"]');
 await percentInput.waitFor({state:'visible'});
 if(await percentInput.inputValue()!=='25')throw new Error('Business target markup was not loaded into the sale form');
 if(await priceInput.inputValue()!=='12500')throw new Error('Initial suggested price is not weighted-average cost plus target markup');
@@ -102,7 +102,7 @@ await barcodePage.addInitScript(()=>{
    window.__catalogVariants.push({variant_id:id,product_id:3,product_name:payload.name,variant_title:payload.variant_title});
    return {ok:true,product_id:3,variant_id:id,barcode_id:10};
   },
-  get_variant_barcodes:async id=>({ok:true,variant:{variant_id:id,product_name:id===8?'کالای آزمایشی':id===9?'کالای دوم':'کالای تازه',variant_title:id===8?'آبی':id===9?'قرمز':'اصلی',sale_price_minor:120000},items:[{barcode:'VRG-BC-0000000'+id,symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]}),
+  get_variant_barcodes:async id=>({ok:true,variant:{variant_id:id,product_name:id===8?'کالای آزمایشی':id===9?'کالای دوم':'کالای تازه',variant_title:id===8?'آبی':id===9?'قرمز':'اصلی',sale_price_minor:120000},items:[{barcode:'VRG-BC-'+String(id).padStart(8,'0'),symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]}),
   create_product_category:async()=>({ok:true,category_id:3}),
   create_variant:async()=>({ok:true,variant_id:11}),
   assign_barcode:async()=>({ok:true,barcode_id:11}),
@@ -114,7 +114,7 @@ await barcodePage.goto('file://'+path.join(root,'screens','products-inventory','
 await barcodePage.locator('#open-add-product-btn').click();
 await barcodePage.locator('input[placeholder="نام کالا"]').fill('کالای تازه');
 await barcodePage.locator('input[placeholder="عنوان تنوع، مانند آبی / سایز ۳۲"]').fill('اصلی');
-await barcodePage.locator('input[placeholder="قیمت خرید (تومان)"]').fill('10000');
+await barcodePage.locator('#tab-products input[placeholder="قیمت خرید (تومان)"]').fill('10000');
 await barcodePage.locator('input[placeholder="قیمت فروش (تومان)"]').fill('15000');
 await barcodePage.getByRole('button',{name:'ثبت کالا و اولین تنوع'}).click();
 await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
