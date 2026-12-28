@@ -19,6 +19,22 @@ def _validate_symbology(value: str) -> str:
     return normalized
 
 
+def _normalize_barcode(value: str, symbology: str) -> str:
+    if symbology not in {"EAN13", "EAN8", "UPCA"}:
+        return value
+    data_length, full_length = {"EAN13": (12, 13), "EAN8": (7, 8), "UPCA": (11, 12)}[symbology]
+    if not value.isdigit() or len(value) not in {data_length, full_length}:
+        raise CatalogError(f"{symbology} requires {data_length} data digits or a valid full code")
+    data = value[:data_length]
+    weights = (3, 1) if symbology == "UPCA" else (1, 3)
+    checksum = (10 - sum(int(digit) * weights[index % 2] for index, digit in enumerate(data)) % 10) % 10
+    if len(value) == full_length:
+        if checksum != int(value[-1]):
+            raise CatalogError(f"{symbology} check digit is invalid")
+        return value
+    return data + str(checksum)
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -194,6 +210,7 @@ def assign_barcode(
 ) -> int:
     barcode = _required_text(barcode, "barcode")
     symbology = _validate_symbology(symbology)
+    barcode = _normalize_barcode(barcode, symbology)
     now = _now()
     with connection:
         if not connection.execute(
@@ -285,7 +302,8 @@ def create_product_bundle(
         raise CatalogError("variant code is already used by another barcode or variant")
     if barcode:
         barcode = _required_text(barcode, "barcode")
-        symbology = _required_text(symbology, "symbology")
+        symbology = _validate_symbology(symbology)
+        barcode = _normalize_barcode(barcode, symbology)
         if _identifier_conflicts(connection, barcode):
             raise CatalogError("barcode is already used by another barcode or variant code")
     now = _now()
