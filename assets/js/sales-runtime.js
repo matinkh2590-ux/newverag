@@ -5,6 +5,7 @@
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
  const toman=n=>Math.round(Number(n||0)*10);
  const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round(n||0))+' تومان';
+ // Suggested pricing uses moving weighted-average cost; transaction prices remain editable.
  const state={variants:[],lines:[],customers:[]};let targetMarkupPercent=0;
  const panel=el('section','rounded-md bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-3');
  panel.appendChild(el('h3','font-title text-title-md','افزودن کالا به فاکتور فروش'));
