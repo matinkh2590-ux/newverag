@@ -125,7 +125,7 @@ await barcodePage.locator('html').evaluate(node=>node.classList.add('dark'));
 const darkControl=await barcodePage.locator('input[placeholder="نام کالا"]').evaluate(node=>({color:getComputedStyle(node).color,background:getComputedStyle(node).backgroundColor}));
 if(darkControl.color!=='rgb(218, 226, 253)'||darkControl.background!=='rgb(23, 31, 51)')throw new Error('Runtime-generated form controls are not readable in dark mode: '+JSON.stringify(darkControl));
 const localLogo=await barcodePage.locator('img[alt="وراگ بیزینس"]').first().getAttribute('src');
-if(!localLogo?.includes('/assets/images/verag-logo.svg'))throw new Error('VERAG local brand logo is not used by the desktop UI');
+if(!localLogo?.includes('/stitch_verag_business_desktop_ui_ux/brand_full_78dbe5.png/screen.png'))throw new Error('VERAG local brand logo is not used by the desktop UI');
 const barcodeIcon=barcodePage.locator('button[aria-label^="نمایش بارکد"]');
 await barcodeIcon.first().waitFor({state:'visible'});
 await barcodeIcon.first().click();
