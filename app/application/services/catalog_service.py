@@ -27,14 +27,28 @@ def _unique_internal_code(connection: sqlite3.Connection, variant_id: int) -> st
     return candidate
 
 
+def _identifier_conflicts(
+    connection: sqlite3.Connection, value: str, *, exclude_variant_id: int | None = None
+) -> bool:
+    if connection.execute(
+        "SELECT 1 FROM barcode_registry WHERE barcode=? LIMIT 1", (value,)
+    ).fetchone():
+        return True
+    if exclude_variant_id is None:
+        return connection.execute(
+            "SELECT 1 FROM product_variants WHERE variant_code=? LIMIT 1", (value,)
+        ).fetchone() is not None
+    return connection.execute(
+        "SELECT 1 FROM product_variants WHERE variant_code=? AND id<>? LIMIT 1",
+        (value, exclude_variant_id),
+    ).fetchone() is not None
+
+
 def _unique_internal_barcode(connection: sqlite3.Connection, variant_id: int) -> str:
     base = f"VRG-BC-{variant_id:08d}"
     candidate = base
     suffix = 1
-    while connection.execute(
-        "SELECT 1 FROM barcode_registry WHERE barcode=?",
-        (candidate,),
-    ).fetchone():
+    while _identifier_conflicts(connection, candidate):
         candidate = f"{base}-{suffix}"
         suffix += 1
     return candidate
@@ -119,6 +133,9 @@ def create_variant(
         for key, value in attributes.items()
     ):
         raise CatalogError("variant attributes must be string pairs")
+    normalized_code = variant_code.strip() if variant_code and variant_code.strip() else None
+    if normalized_code and _identifier_conflicts(connection, normalized_code):
+        raise CatalogError("variant code is already used by another barcode or variant")
     now = _now()
     with connection:
         if not connection.execute(
@@ -130,7 +147,7 @@ def create_variant(
                product_id, variant_code, title, attributes_json, purchase_price_minor,
                sale_price_minor, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (product_id, variant_code.strip() if variant_code else None, title.strip(),
+            (product_id, normalized_code, title.strip(),
              json.dumps(attributes or {}, ensure_ascii=False, sort_keys=True),
              purchase_price_minor, sale_price_minor, now, now),
         )
@@ -173,6 +190,8 @@ def assign_barcode(
             "SELECT 1 FROM product_variants WHERE id=?", (variant_id,)
         ).fetchone():
             raise CatalogError("variant not found")
+        if _identifier_conflicts(connection, barcode):
+            raise CatalogError("barcode is already used by another barcode or variant code")
         cursor = connection.execute(
             """INSERT INTO barcode_registry(variant_id, barcode, symbology, created_at)
                VALUES (?, ?, ?, ?)""",
@@ -251,9 +270,14 @@ def create_product_bundle(
         isinstance(k, str) and isinstance(v, str) for k, v in attributes.items()
     ):
         raise CatalogError("variant attributes must be string pairs")
+    normalized_code = variant_code.strip() if variant_code and variant_code.strip() else None
+    if normalized_code and _identifier_conflicts(connection, normalized_code):
+        raise CatalogError("variant code is already used by another barcode or variant")
     if barcode:
         barcode = _required_text(barcode, "barcode")
         symbology = _required_text(symbology, "symbology")
+        if _identifier_conflicts(connection, barcode):
+            raise CatalogError("barcode is already used by another barcode or variant code")
     now = _now()
     connection.execute("BEGIN IMMEDIATE")
     try:
@@ -272,13 +296,13 @@ def create_product_bundle(
             """INSERT INTO product_variants(product_id,variant_code,title,attributes_json,
                purchase_price_minor,sale_price_minor,created_at,updated_at)
                VALUES(?,?,?,?,?,?,?,?)""",
-            (product_id, variant_code.strip() if variant_code else None,
+            (product_id, normalized_code,
              _required_text(variant_title, "variant_title"),
              json.dumps(attributes or {}, ensure_ascii=False, sort_keys=True),
              purchase_price_minor, sale_price_minor, now, now),
         )
         variant_id = int(variant_cursor.lastrowid)
-        final_variant_code = variant_code.strip() if variant_code and variant_code.strip() else _unique_internal_code(connection, variant_id)
+        final_variant_code = normalized_code if normalized_code else _unique_internal_code(connection, variant_id)
         connection.execute(
             "UPDATE product_variants SET variant_code=? WHERE id=?",
             (final_variant_code, variant_id),
@@ -337,6 +361,10 @@ def update_variant(
         normalized_code = variant_code.strip() if variant_code and variant_code.strip() else current["variant_code"]
         if not normalized_code:
             normalized_code = _unique_internal_code(connection, variant_id)
+        elif normalized_code != current["variant_code"] and _identifier_conflicts(
+            connection, normalized_code, exclude_variant_id=variant_id
+        ):
+            raise CatalogError("variant code is already used by another barcode or variant")
         cursor = connection.execute(
             """UPDATE product_variants SET title=?,variant_code=?,attributes_json=?,
                purchase_price_minor=?,sale_price_minor=?,is_active=?,updated_at=? WHERE id=?""",
