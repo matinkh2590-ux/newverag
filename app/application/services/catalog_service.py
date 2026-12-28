@@ -13,6 +13,32 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _unique_internal_code(connection: sqlite3.Connection, variant_id: int) -> str:
+    base = f"VRG-SKU-{variant_id:08d}"
+    candidate = base
+    suffix = 1
+    while connection.execute(
+        "SELECT 1 FROM product_variants WHERE variant_code=?",
+        (candidate,),
+    ).fetchone():
+        candidate = f"{base}-{suffix}"
+        suffix += 1
+    return candidate
+
+
+def _unique_internal_barcode(connection: sqlite3.Connection, variant_id: int) -> str:
+    base = f"VRG-BC-{variant_id:08d}"
+    candidate = base
+    suffix = 1
+    while connection.execute(
+        "SELECT 1 FROM barcode_registry WHERE barcode=?",
+        (candidate,),
+    ).fetchone():
+        candidate = f"{base}-{suffix}"
+        suffix += 1
+    return candidate
+
+
 def _required_text(value: str, field: str) -> str:
     normalized = value.strip() if isinstance(value, str) else ""
     if not normalized:
@@ -108,10 +134,24 @@ def create_variant(
              purchase_price_minor, sale_price_minor, now, now),
         )
         variant_id = int(cursor.lastrowid)
+        if not variant_code or not variant_code.strip():
+            variant_code = _unique_internal_code(connection, variant_id)
+            connection.execute(
+                "UPDATE product_variants SET variant_code=? WHERE id=?",
+                (variant_code, variant_id),
+            )
+        internal_barcode = _unique_internal_barcode(connection, variant_id)
+        connection.execute(
+            """INSERT INTO barcode_registry(variant_id,barcode,symbology,created_at)
+               VALUES(?,?, 'CODE128', ?)""",
+            (variant_id, internal_barcode, now),
+        )
         connection.execute(
             """INSERT INTO audit_log(event_type, entity_type, entity_id, event_payload, created_at)
                VALUES ('created', 'product_variant', ?, ?, ?)""",
-            (str(variant_id), json.dumps({"product_id": product_id, "title": title},
+            (str(variant_id), json.dumps({"product_id": product_id, "title": title,
+                                         "variant_code": variant_code,
+                                         "internal_barcode": internal_barcode},
                                          ensure_ascii=False), now),
         )
     return variant_id
@@ -237,6 +277,16 @@ def create_product_bundle(
              purchase_price_minor, sale_price_minor, now, now),
         )
         variant_id = int(variant_cursor.lastrowid)
+        final_variant_code = variant_code.strip() if variant_code and variant_code.strip() else _unique_internal_code(connection, variant_id)
+        connection.execute(
+            "UPDATE product_variants SET variant_code=? WHERE id=?",
+            (final_variant_code, variant_id),
+        )
+        internal_barcode = _unique_internal_barcode(connection, variant_id)
+        connection.execute(
+            "INSERT INTO barcode_registry(variant_id,barcode,symbology,created_at) VALUES(?,?,?,?)",
+            (variant_id, internal_barcode, "CODE128", now),
+        )
         barcode_id = None
         if barcode:
             barcode_cursor = connection.execute(
