@@ -27,7 +27,7 @@
  const status=el('p','text-sm');status.setAttribute('role','status');panel.appendChild(status);
  const table=section.querySelector('table');const body=table.querySelector('tbody');body.replaceChildren();
  const headerRow=table.querySelector('thead tr');const labels=['کالا و تنوع','تعداد','قیمت واحد','تخفیف','هزینه اختصاصی','جمع بهای تمام‌شده','عملیات'];while(headerRow.children.length<labels.length)headerRow.appendChild(el('th','px-3 py-3 text-sm',''));Array.from(headerRow.children).forEach((h,i)=>h.textContent=labels[i]);
- const aside=section.querySelector('aside');const summary=aside.querySelectorAll('div.flex.justify-between span.tabular-nums');
+ const aside=section.querySelector('aside');const account=aside?.querySelector('select');const summary=aside.querySelectorAll('div.flex.justify-between span.tabular-nums');
  if(summary[0])summary[0].id='vr-purchase-goods';if(summary[1])summary[1].id='vr-purchase-extra';if(summary[2])summary[2].id='vr-purchase-total';
  const paid=aside.querySelector('input[type=number]');paid.id='vr-purchase-paid';paid.value='0';paid.min='0';
  const balance=aside.querySelector('div.bg-warning-container span:last-child');if(balance)balance.id='vr-purchase-balance';
@@ -68,6 +68,8 @@
   submit.onclick=async()=>{if(!state.lines.length){status.textContent='حداقل یک ردیف کالا اضافه کنید.';return}
    const total=state.lines.reduce((s,l)=>s+l.qty*l.price-l.discount+l.specific,0)+state.expenses.reduce((s,e)=>s+e.amount,0),payment=Number(paid.value||0);
    if(payment<0||payment>total){status.textContent='مبلغ پرداختی از جمع فاکتور بیشتر است.';return}
+   if(!supplier.value){status.textContent='ابتدا تأمین‌کننده را انتخاب کنید.';return}
+   if(payment>0&&!account?.value){status.textContent='برای ثبت پرداخت، ابتدا یک حساب صندوق یا بانک ایجاد کنید.';return}
    if(state.expenses.some(e=>!e.title.trim()||e.amount<=0)){status.textContent='عنوان و مبلغ هزینه‌های مشترک را تکمیل یا ردیف خالی را حذف کنید.';return}
    const payload={document_number:number.value.trim(),supplier_id:Number(supplier.value),document_date:date.value,currency_code:'IRR',paid_minor:rial(payment),account_id:payment>0?Number(account.value):null,lines:state.lines.map(l=>({variant_id:l.variant_id,quantity_micros:Math.round(l.qty*1000000),unit_cost_minor:rial(l.price),discount_minor:rial(l.discount),specific_expense_minor:rial(l.specific)})),shared_expenses:state.expenses.map(e=>({title:e.title.trim(),amount_minor:rial(e.amount)}))};
    submit.disabled=true;try{const r=await api.post_purchase(payload);if(!r.ok)throw Error(r.error);status.textContent='فاکتور خرید ثبت شد. شناسه: '+r.document_id;status.className='text-sm text-success';state.lines=[];state.expenses=[];renderExpenses();refresh()}catch(e){status.textContent=e.message||'ثبت خرید ناموفق بود';status.className='text-sm text-light-error'}finally{submit.disabled=false}
