@@ -11,6 +11,8 @@ on:
       - "VeragBusiness.spec"
       - "installer/**"
       - ".github/workflows/windows-package.yml"
+  pull_request:
+    branches: [stage3-development]
   workflow_dispatch:
 permissions:
   contents: read
