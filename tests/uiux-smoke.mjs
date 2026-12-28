@@ -16,7 +16,7 @@ results.push({page:dir,viewport:name,...d,...finalMetrics,horizontalOverflow:fin
 // Exercise the sale-pricing flow against a deterministic desktop-bridge stub.
 const pricingPage=await browser.newPage({viewport:{width:1440,height:960}});
 await pricingPage.addInitScript(()=>{window.__postedSales=[];window.pywebview={api:{
- get_variants:async()=>({ok:true,items:[{variant_id:7,product_name:'آزمایش',variant_title:'نسخه پایه',quantity_micros:1000000,inventory_value_minor:100000,sale_price_minor:110000}]}),
+ get_variants:async()=>({ok:true,items:[{variant_id:7,product_name:'آزمایش',variant_title:'نسخه پایه',quantity_micros:1000000,inventory_value_minor:100000,average_unit_cost_minor:100000,sale_price_minor:110000}]}),
  get_customers:async()=>({ok:true,items:[]}),get_accounts:async()=>({ok:true,items:[]}),
  get_app_settings:async()=>({ok:true,settings:{target_profit_markup_percent:'25'}}),
  get_variant_by_barcode:async()=>({ok:true,item:{variant_id:7}}),
