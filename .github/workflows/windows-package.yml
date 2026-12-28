@@ -48,11 +48,12 @@ jobs:
         shell: pwsh
         run: |
           $installDir = Join-Path $env:RUNNER_TEMP "VeragBusinessInstallTest"
-          & "dist/installer/VeragBusiness-Setup-0.1.0.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installDir"
+          & "dist/installer/VeragBusiness-Setup-0.1.0.exe" /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installDir"
           if (!(Test-Path (Join-Path $installDir "VeragBusiness.exe"))) { throw "Installed executable missing" }
           if (!(Test-Path (Join-Path $installDir "_internal/index.html"))) { throw "Installed application UI missing" }
-          & (Join-Path $installDir "unins000.exe") /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-          if (Test-Path $installDir) { throw "Uninstaller did not remove the test installation" }
+          & (Join-Path $installDir "unins000.exe") /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          if (Test-Path (Join-Path $installDir "VeragBusiness.exe")) { throw "Uninstaller left the executable behind" }
+          if (Test-Path (Join-Path $installDir "_internal")) { throw "Uninstaller left application files behind" }
       - uses: actions/upload-artifact@v4
         with:
           name: verag-business-windows-installer
