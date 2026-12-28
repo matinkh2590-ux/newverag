@@ -19,6 +19,7 @@
  if(printButton){printButton.disabled=false;printButton.title='چاپ گزارش یا ذخیره به‌صورت PDF';printButton.addEventListener('click',()=>window.print())}
  const badge=main.querySelector('span.bg-info-container');if(badge)badge.textContent='گزارش‌ها بر اساس اسناد واقعی ثبت‌شده';
  const panels=['rep-sales','rep-pnl','rep-expenses','rep-inventory','rep-products','rep-parties'].map(id=>document.getElementById(id));
+ panels.forEach(panel=>{if(panel)panel.replaceChildren(el('p','text-sm text-light-on-surface-variant','در حال دریافت اطلاعات ثبت‌شده…'))});
  const card=(label,value)=>{const x=el('div','rounded-md border bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-1');x.append(el('span','text-sm text-light-on-surface-variant',label),el('strong','text-xl tabular-nums',value));return x};
  const metrics=(items)=>{const g=el('div','grid grid-cols-1 md:grid-cols-3 gap-gutter-md');items.forEach(([l,v])=>g.appendChild(card(l,v)));return g};
  const table=(headers,rows)=>{const wrap=el('div','w-full overflow-x-auto rounded border');const t=el('table','w-full text-right border-collapse');const h=el('thead','bg-light-surface-container-low dark:bg-dark-surface-container-high');const hr=el('tr','');headers.forEach(x=>hr.appendChild(el('th','px-3 py-2 text-xs',x)));h.appendChild(hr);t.appendChild(h);const b=el('tbody','');rows.forEach(row=>{const tr=el('tr','border-t');row.forEach(x=>tr.appendChild(el('td','px-3 py-2 text-sm',String(x??'—'))));b.appendChild(tr)});t.appendChild(b);wrap.appendChild(t);return wrap};
