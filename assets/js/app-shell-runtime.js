@@ -50,6 +50,15 @@
   const icon=document.getElementById('theme-icon');if(icon)icon.textContent=dark?'light_mode':'dark_mode';
  };
  const applyFontScale=scale=>{document.documentElement.dataset.fontScale=['small','medium','large'].includes(scale)?scale:'medium'};
+ const currencyUnit=()=>document.documentElement.dataset.currencyUnit==='rial'?'rial':'toman';
+ window.VeragMoney={
+  setUnit(unit){document.documentElement.dataset.currencyUnit=unit==='rial'?'rial':'toman'},
+  suffix(){return currencyUnit()==='rial'?'ریال':'تومان'},
+  fromMinor(value){return Math.round((Number(value)||0)/(currencyUnit()==='toman'?10:1))},
+  toMinor(value){return Math.round((Number(value)||0)*(currencyUnit()==='toman'?10:1))},
+  formatMinor(value){return new Intl.NumberFormat('fa-IR').format(this.fromMinor(value))+' '+this.suffix()},
+  formatDisplay(value){return new Intl.NumberFormat('fa-IR').format(Math.round(Number(value)||0))+' '+this.suffix()}
+ };
  const applyHashTab=()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return;const target=document.querySelector('[data-tab-target="'+CSS.escape(id)+'"]');if(target)target.click()};
  if(location.hash)window.addEventListener('DOMContentLoaded',()=>setTimeout(applyHashTab,0),{once:true});
  const ready=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true})});
@@ -62,7 +71,7 @@
     const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
     while((node=walker.nextNode()))if(!node.parentElement?.closest('script,style,input,textarea') )node.nodeValue=(node.nodeValue||'').replace(/فروشگاه پوشاک سپهر|فروشگاه سپهر/g,businessName);
    }
-   if(settingsResult?.ok){const settings=settingsResult.settings||{};applyTheme(settings.theme_mode||'light');applyFontScale(settings.font_scale||'medium');document.documentElement.dataset.currencyUnit=settings.display_unit||'toman'}
+   if(settingsResult?.ok){const settings=settingsResult.settings||{};applyTheme(settings.theme_mode||'light');applyFontScale(settings.font_scale||'medium');window.VeragMoney.setUnit(settings.display_unit||'toman')}
    const toggle=document.getElementById('theme-toggle-btn');
    if(toggle)toggle.addEventListener('click',async()=>{const mode=document.documentElement.classList.contains('dark')?'light':'dark';applyTheme(mode);try{const saved=await api.save_app_setting('theme_mode',mode);if(!saved?.ok)throw Error(saved?.error||'ذخیره پوسته ناموفق بود')}catch(_){applyTheme(mode==='dark'?'light':'dark')}});
   }catch(_){}
