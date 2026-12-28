@@ -168,3 +168,19 @@ def test_first_run_business_profile_and_app_settings(tmp_path):
     info = api.get_database_info()
     assert info["ok"] is True
     assert info["integrity"] == "ok"
+
+
+
+def test_target_profit_markup_setting_is_persistent_and_validated(tmp_path):
+    api = DesktopApi(tmp_path / "pricing.sqlite3")
+    assert api.get_app_settings()["settings"].get("target_profit_markup_percent", "0") == "0"
+
+    saved = api.save_app_setting("target_profit_markup_percent", "25.5")
+    assert saved["ok"] is True
+    assert api.get_app_settings()["settings"]["target_profit_markup_percent"] == "25.5"
+
+    for invalid in ("-1", "500.1", "NaN", "Infinity", "not-a-number"):
+        result = api.save_app_setting("target_profit_markup_percent", invalid)
+        assert result["ok"] is False
+
+    assert api.get_app_settings()["settings"]["target_profit_markup_percent"] == "25.5"
