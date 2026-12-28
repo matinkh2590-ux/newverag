@@ -15,11 +15,11 @@ results.push({page:dir,viewport:name,...d,...finalMetrics,horizontalOverflow:fin
 
 // Exercise the sale-pricing flow against a deterministic desktop-bridge stub.
 const pricingPage=await browser.newPage({viewport:{width:1440,height:960}});
-await pricingPage.addInitScript(()=>{window.__postedSales=[];window.pywebview={api:{
+await pricingPage.addInitScript(()=>{window.__postedSales=[];window.__barcodeLookupCalls=[];window.pywebview={api:{
  get_variants:async()=>({ok:true,items:[{variant_id:7,product_name:'آزمایش',variant_title:'نسخه پایه',quantity_micros:1000000,inventory_value_minor:100000,average_unit_cost_minor:100000,sale_price_minor:110000}]}),
  get_customers:async()=>({ok:true,items:[]}),get_accounts:async()=>({ok:true,items:[]}),
  get_app_settings:async()=>({ok:true,settings:{target_profit_markup_percent:'25'}}),
- get_variant_by_barcode:async()=>({ok:true,item:{variant_id:7}}),
+ get_variant_by_barcode:async code=>{window.__barcodeLookupCalls.push(code);return {ok:true,item:{variant_id:7}}},
  post_sale:async payload=>{window.__postedSales.push(payload);return {ok:true,document_id:91}},
  start_mobile_scan_session:async()=>({ok:false,error:'unused'}),stop_mobile_scan_session:async()=>({ok:true}),poll_mobile_scan_session:async()=>({status:'pending'})
 }}});
@@ -52,7 +52,13 @@ if(posted.lines[0].quantity_micros!==1000000)throw new Error('Sale quantity was 
 const scanInput=pricingPage.locator('input[aria-label="بارکد کالا"]');
 await scanInput.fill('VRG-BC-00000007');
 await scanInput.press('Enter');
-await pricingPage.locator('#confirm-modal:not([hidden])').waitFor({state:'visible'});
+await pricingPage.waitForFunction(()=>window.__barcodeLookupCalls?.length===1,{timeout:5000});
+try {
+ await pricingPage.locator('#confirm-modal:not([hidden])').waitFor({state:'visible',timeout:5000});
+} catch {
+ const scanStatus=await pricingPage.locator('main [role="status"]').allTextContents();
+ throw new Error('Barcode lookup completed but confirmation modal did not open. Lookup: '+JSON.stringify(await pricingPage.evaluate(()=>window.__barcodeLookupCalls))+'; status: '+JSON.stringify(scanStatus));
+}
 if(await pricingPage.locator('#confirm-product-name').textContent()!=='آزمایش')throw new Error('Scanned product details were not loaded into the confirmation modal');
 const confirmPercent=pricingPage.locator('#profit-pct-input');
 const confirmPrice=pricingPage.locator('#sell-price-input');
