@@ -299,6 +299,12 @@ if(rootFont!=='18px')throw new Error('Global font size was not applied immediate
 if(await settingsPage.getByRole('button',{name:/اعمال اندازه قلم/}).isVisible())throw new Error('Font size still requires a separate apply action');
 await settingsPage.locator('#profile-settings input').fill('نام نمایشی تازه');
 await settingsPage.getByRole('button',{name:'ذخیره نام نمایشی'}).click();
+await settingsPage.locator('#currency select').selectOption('rial');
+await settingsPage.getByRole('button',{name:'ذخیره واحد پول'}).click();
+await settingsPage.waitForFunction(()=>document.documentElement.dataset.currencyUnit==='rial');
+const rialDisplay=await settingsPage.evaluate(()=>window.VeragMoney.formatMinor(123450));
+if(!rialDisplay.includes('۱۲۳٬۴۵۰')||!rialDisplay.includes('ریال'))throw new Error('Rial display unit is not reflected in money formatting: '+rialDisplay);
+await settingsPage.locator('#currency select').selectOption('toman');
 await settingsPage.getByRole('button',{name:'ذخیره واحد پول'}).click();
 await settingsPage.waitForFunction(()=>document.documentElement.dataset.currencyUnit==='toman');
 const savedSettings=await settingsPage.evaluate(()=>window.__savedSettings);
