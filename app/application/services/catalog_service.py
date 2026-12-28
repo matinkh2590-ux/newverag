@@ -26,7 +26,7 @@ def _normalize_barcode(value: str, symbology: str) -> str:
     if not value.isdigit() or len(value) not in {data_length, full_length}:
         raise CatalogError(f"{symbology} requires {data_length} data digits or a valid full code")
     data = value[:data_length]
-    weights = (3, 1) if symbology == "UPCA" else (1, 3)
+    weights = (3, 1) if symbology in {"EAN8", "UPCA"} else (1, 3)
     checksum = (10 - sum(int(digit) * weights[index % 2] for index, digit in enumerate(data)) % 10) % 10
     if len(value) == full_length:
         if checksum != int(value[-1]):
