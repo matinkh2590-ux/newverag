@@ -2,7 +2,7 @@
  const main=document.querySelector('main');if(!main)return;
  const apiReady=()=>new Promise(resolve=>{if(window.pywebview&&window.pywebview.api)return resolve(window.pywebview.api);window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});});
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
- const money=n=>new Intl.NumberFormat('fa-IR').format(Math.round(Math.abs(n||0)/10))+' تومان';
+ const money=n=>window.VeragMoney.formatMinor(Math.abs(n||0));
  const field=(label,control)=>{const l=el('label','flex flex-col gap-1 min-w-0');l.append(el('span','text-sm',label),control);return l};
  const input=(placeholder,type='text')=>{const x=el('input','w-full min-w-0 rounded border px-3 py-2');x.placeholder=placeholder;x.type=type;return x};
  const panel=el('div','w-full min-w-0 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-4');
