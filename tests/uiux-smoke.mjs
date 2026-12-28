@@ -161,7 +161,8 @@ await purchasePage.addInitScript(()=>{
   get_suppliers:async()=>({ok:true,items:[{id:2,display_name:'تأمین‌کننده آزمون',party_type:'supplier'}]}),
   get_variants:async()=>({ok:true,items:[{variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی',purchase_price_minor:90000,sale_price_minor:120000,quantity_micros:0}]}),
   get_accounts:async()=>({ok:true,items:[{id:1,account_name:'صندوق اصلی',account_type:'cash',balance_minor:0,is_active:1}]}),
-  post_purchase:async payload=>{window.__purchases.push(payload);return {ok:true,document_id:77}}
+  post_purchase:async payload=>{window.__purchases.push(payload);return {ok:true,document_id:77}},
+  get_purchase_history:async()=>({ok:true,items:window.__purchases.map(p=>({document_number:p.document_number,document_date:p.document_date,supplier_name:'تأمین‌کننده آزمون',total_minor:p.lines.reduce((sum,line)=>sum+line.unit_cost_minor*line.quantity_micros/1000000,0)}))})
  }};
 });
 await purchasePage.route(/^https?:/,route=>route.abort());
@@ -175,6 +176,8 @@ await purchasePage.locator('#vr-purchase-submit').click();
 await purchasePage.waitForFunction(()=>window.__purchases?.length===1);
 const purchasePayload=await purchasePage.evaluate(()=>window.__purchases[0]);
 if(purchasePayload.supplier_id!==2||purchasePayload.lines[0].variant_id!==8)throw new Error('Purchase form did not submit the selected supplier and product');
+await purchasePage.locator('[data-tab-target="tab-purchase-list"]').first().click();
+if(!(await purchasePage.locator('#tab-purchase-list').textContent()).includes(purchasePayload.document_number))throw new Error('Purchase history did not display the newly saved document');
 await purchasePage.close();
 
 
