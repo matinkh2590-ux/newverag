@@ -98,6 +98,14 @@ def test_catalog_api_creates_hierarchical_categories_and_multiple_variants(tmp_p
     assert too_deep["ok"] is False
     assert "two levels" in too_deep["error"]
 
+    parent_as_product_category = api.create_product_with_variants({
+        "name": "کالای نامعتبر",
+        "category_id": main["category_id"],
+        "variants": [{"title": "اصلی", "attributes": {}}],
+    })
+    assert parent_as_product_category["ok"] is False
+    assert "subcategory" in parent_as_product_category["error"]
+
     created = api.create_product_with_variants({
         "name": "تیشرت بیسیک",
         "sku": "TSHIRT-001",
