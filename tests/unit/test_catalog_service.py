@@ -1,7 +1,7 @@
 from pathlib import Path
 import pytest
 from app.application.services.catalog_service import (
-    CatalogError, assign_barcode, create_product, create_product_bundle, create_variant,
+    CatalogError, assign_barcode, create_product, create_product_bundle, create_product_with_variants, create_variant,
     find_variant_by_barcode, get_stock_on_hand, retire_barcode, update_product, update_variant,
 )
 from app.infrastructure.database.connection import connect
@@ -211,3 +211,64 @@ def test_catalog_rejects_invalid_retail_barcode_check_digit(db):
     variant_id = create_variant(db, product_id, title="Default")
     with pytest.raises(CatalogError, match="check digit is invalid"):
         assign_barcode(db, variant_id, "6260000000001", symbology="EAN13")
+
+
+def test_create_product_with_variants_records_independent_opening_stock_and_barcodes(db):
+    product_id, variant_ids = create_product_with_variants(
+        db,
+        name="تیشرت بیسیک",
+        sku="TSHIRT-001",
+        variants=[
+            {"title": "مشکی / L", "attributes": {"رنگ": "مشکی", "سایز": "L"},
+             "initial_quantity_micros": 4_000_000, "purchase_price_minor": 100_000,
+             "sale_price_minor": 150_000},
+            {"title": "مشکی / XL", "attributes": {"رنگ": "مشکی", "سایز": "XL"},
+             "initial_quantity_micros": 4_000_000, "purchase_price_minor": 100_000,
+             "sale_price_minor": 150_000},
+            {"title": "مشکی / XXL", "attributes": {"رنگ": "مشکی", "سایز": "XXL"},
+             "initial_quantity_micros": 4_000_000, "purchase_price_minor": 100_000,
+             "sale_price_minor": 150_000},
+        ],
+    )
+    assert len(variant_ids) == 3
+    assert [get_stock_on_hand(db, variant_id) for variant_id in variant_ids] == [
+        4_000_000, 4_000_000, 4_000_000
+    ]
+    total = db.execute(
+        """SELECT SUM(quantity_micros) AS quantity
+           FROM variant_inventory_valuation WHERE variant_id IN (?,?,?)""",
+        variant_ids,
+    ).fetchone()["quantity"]
+    assert total == 12_000_000
+    barcodes = db.execute(
+        "SELECT barcode,symbology FROM barcode_registry WHERE variant_id IN (?,?,?)",
+        variant_ids,
+    ).fetchall()
+    assert len(barcodes) == 3
+    assert len({row["barcode"] for row in barcodes}) == 3
+    assert all(row["symbology"] == "CODE128" for row in barcodes)
+    assert db.execute(
+        "SELECT COUNT(*) FROM stock_movements WHERE variant_id IN (?,?,?) AND movement_type='opening'",
+        variant_ids,
+    ).fetchone()[0] == 3
+
+
+def test_create_product_with_variants_rejects_duplicate_combinations_without_partial_product(db):
+    with pytest.raises(CatalogError, match="duplicate variant combination"):
+        create_product_with_variants(
+            db, name="Duplicate combinations",
+            variants=[
+                {"title": "مشکی L", "attributes": {"رنگ": "مشکی", "سایز": "L"}},
+                {"title": "L مشکی", "attributes": {"سایز": "L", "رنگ": "مشکی"}},
+            ],
+        )
+    assert db.execute("SELECT COUNT(*) FROM products").fetchone()[0] == 0
+
+
+def test_create_product_with_variants_rejects_negative_opening_stock(db):
+    with pytest.raises(CatalogError, match="initial_quantity_micros"):
+        create_product_with_variants(
+            db, name="Invalid opening stock",
+            variants=[{"title": "اصلی", "initial_quantity_micros": -1}],
+        )
+    assert db.execute("SELECT COUNT(*) FROM products").fetchone()[0] == 0
