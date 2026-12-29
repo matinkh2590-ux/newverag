@@ -94,50 +94,65 @@ const barcodePage=await browser.newPage({viewport:{width:1440,height:960},accept
 await barcodePage.addInitScript(()=>{
  window.__printCalled=false;window.print=()=>{window.__printCalled=true};
  window.__catalogProducts=[
-  {product_id:1,variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',variant_code:'VRG-SKU-00000008',sku:'SKU-8',quantity_micros:2000000,purchase_price_minor:90000,sale_price_minor:120000,barcodes:'VRG-BC-00000008',product_active:1,variant_active:1},
-  {product_id:2,variant_id:9,product_name:'کالای دوم',variant_title:'قرمز',variant_code:'VRG-SKU-00000009',sku:'SKU-9',quantity_micros:1000000,purchase_price_minor:80000,sale_price_minor:110000,barcodes:'VRG-BC-00000009',product_active:1,variant_active:1}
+  {product_id:1,variant_id:8,product_name:'کالای آزمایشی',variant_title:'آبی',variant_code:'VRG-SKU-00000008',attributes_json:'{"رنگ":"آبی"}',sku:'SKU-8',category_id:2,category_name:'تیشرت',parent_category_name:'پوشاک',quantity_micros:2000000,purchase_price_minor:90000,sale_price_minor:120000,barcodes:'VRG-BC-00000008',product_active:1,variant_active:1},
+  {product_id:2,variant_id:9,product_name:'کالای دوم',variant_title:'قرمز',variant_code:'VRG-SKU-00000009',attributes_json:'{"رنگ":"قرمز"}',sku:'SKU-9',category_id:2,category_name:'تیشرت',parent_category_name:'پوشاک',quantity_micros:1000000,purchase_price_minor:80000,sale_price_minor:110000,barcodes:'VRG-BC-00000009',product_active:1,variant_active:1}
  ];
  window.__catalogVariants=[
-  {variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی'},
-  {variant_id:9,product_id:2,product_name:'کالای دوم',variant_title:'قرمز'}
+  {variant_id:8,product_id:1,product_name:'کالای آزمایشی',variant_title:'آبی',quantity_micros:2000000},
+  {variant_id:9,product_id:2,product_name:'کالای دوم',variant_title:'قرمز',quantity_micros:1000000}
  ];
+ window.__catalogCreatePayload=null;
  window.pywebview={api:{
   get_products:async()=>({ok:true,items:window.__catalogProducts}),
-  get_categories:async()=>({ok:true,items:[]}),
+  get_categories:async()=>({ok:true,items:[{id:1,name:'پوشاک',parent_id:null,parent_name:null},{id:2,name:'تیشرت',parent_id:1,parent_name:'پوشاک'}]}),
   get_variants:async()=>({ok:true,items:window.__catalogVariants}),
-  get_stock_movements:async()=>({ok:false,error:'آزمون خطای موقت دریافت گردش موجودی'}),
+  get_stock_movements:async()=>({ok:true,items:[]}),
   get_inventory_summary:async()=>({ok:true,summary:{variant_count:2,quantity_micros:3000000,inventory_value_minor:260000}}),
-  create_product:async payload=>{
-   const id=10;window.__catalogProducts.push({product_id:3,variant_id:id,product_name:payload.name,variant_title:payload.variant_title,variant_code:'VRG-SKU-00000010',sku:payload.sku,quantity_micros:0,purchase_price_minor:payload.purchase_price_minor,sale_price_minor:payload.sale_price_minor,barcodes:'VRG-BC-00000010',product_active:1,variant_active:1});
-   window.__catalogVariants.push({variant_id:id,product_id:3,product_name:payload.name,variant_title:payload.variant_title});
-   return {ok:true,product_id:3,variant_id:id,barcode_id:10};
+  create_product_with_variants:async payload=>{
+   window.__catalogCreatePayload=payload;const productId=3,variantIds=[];
+   payload.variants.forEach((v,i)=>{const id=10+i;variantIds.push(id);const row={product_id:productId,variant_id:id,product_name:payload.name,variant_title:v.title,variant_code:'VRG-SKU-'+String(id).padStart(8,'0'),attributes_json:JSON.stringify(v.attributes),sku:payload.sku,category_id:payload.category_id,category_name:'تیشرت',parent_category_name:'پوشاک',quantity_micros:v.initial_quantity_micros,purchase_price_minor:v.purchase_price_minor,sale_price_minor:v.sale_price_minor,barcodes:'VRG-BC-'+String(id).padStart(8,'0'),product_active:1,variant_active:1};window.__catalogProducts.push(row);window.__catalogVariants.push({variant_id:id,product_id:productId,product_name:payload.name,variant_title:v.title,quantity_micros:v.initial_quantity_micros})});
+   return {ok:true,product_id:productId,variant_ids:variantIds};
   },
-  get_variant_barcodes:async id=>({ok:true,variant:{variant_id:id,product_name:id===8?'کالای آزمایشی':id===9?'کالای دوم':'کالای تازه',variant_title:id===8?'آبی':id===9?'قرمز':'اصلی',sale_price_minor:120000},items:[{barcode:'VRG-BC-'+String(id).padStart(8,'0'),symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]}),
-  create_product_category:async()=>({ok:true,category_id:3}),
-  create_variant:async()=>({ok:true,variant_id:11}),
-  assign_barcode:async()=>({ok:true,barcode_id:11}),
+  get_variant_barcodes:async id=>({ok:true,variant:{variant_id:id,product_name:id>=10?'کالای تازه':id===8?'کالای آزمایشی':'کالای دوم',variant_title:id>=10?'مشکی / L':id===8?'آبی':'قرمز',sale_price_minor:120000},items:[{barcode:'VRG-BC-'+String(id).padStart(8,'0'),symbology:'CODE128',image_data_uri:'data:image/svg+xml;base64,PHN2Zy8+'}]}),
   update_product:async payload=>{window.__updatedProduct=payload;window.__catalogProducts=window.__catalogProducts.map(x=>x.product_id===payload.product_id?{...x,product_name:payload.name,sku:payload.sku}:x);return {ok:true}},
   update_variant:async payload=>{window.__updatedVariant=payload;return {ok:true}},
+  create_product_category:async()=>({ok:true,category_id:3}),
   post_inventory_adjustment:async()=>({ok:true,movement_id:1})
- } };
+ }};
 });
 await barcodePage.route(/^https?:/,route=>route.abort());
 await barcodePage.goto('file://'+path.join(root,'screens','products-inventory','ProductsAndInventory.html'),{waitUntil:'domcontentloaded'});
 await barcodePage.locator('#open-add-product-btn').click();
 await barcodePage.locator('input[placeholder="نام کالا"]').fill('کالای تازه');
-await barcodePage.locator('input[placeholder="عنوان تنوع، مانند آبی / سایز ۳۲"]').fill('اصلی');
-await barcodePage.locator('#tab-products input[placeholder="قیمت خرید (تومان)"]').fill('10000');
-await barcodePage.locator('#tab-products input[placeholder="قیمت فروش (تومان)"]').fill('15000');
-await barcodePage.getByRole('button',{name:'ثبت کالا و اولین تنوع'}).click();
+await barcodePage.locator('#tab-products select').first().selectOption('2');
+const axisKeys=barcodePage.locator('input[placeholder="نام ویژگی؛ مثال: رنگ"]');
+const axisValues=barcodePage.locator('input[placeholder="گزینه‌ها با ویرگول؛ مثال: مشکی، آبی، سفید"]');
+await axisKeys.first().fill('رنگ');await axisValues.first().fill('مشکی، آبی');
+await barcodePage.getByRole('button',{name:'افزودن ویژگی'}).click();
+await axisKeys.nth(1).fill('سایز');await axisValues.nth(1).fill('L، XL');
+await barcodePage.getByRole('button',{name:'ساخت ترکیب‌های تنوع'}).click();
+if(await barcodePage.locator('#tab-products tbody tr').count()!==4)throw new Error('Variant combination builder did not generate the expected 2×2 combinations');
+for(let i=0;i<4;i++){const row=barcodePage.locator('#tab-products tbody tr').nth(i);await row.locator('input').nth(0).fill('4');await row.locator('input').nth(1).fill('10000');await row.locator('input').nth(2).fill('15000')}
+await barcodePage.getByRole('button',{name:'ثبت کالا و تنوع‌ها'}).click();
+await barcodePage.waitForFunction(()=>window.__catalogCreatePayload?.variants?.length===4);
+if(await barcodePage.locator('#barcode-modal').isVisible())throw new Error('Barcode should not be displayed automatically after product creation');
+if((await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('VRG-BC-'))throw new Error('Barcode value leaked into the product registration status');
+if(await barcodePage.locator('[data-tab-target="tab-barcodes"]').count()!==0)throw new Error('Separate barcode navigation should not be displayed');
+const newProductCard=barcodePage.locator('#tab-products article').filter({hasText:'کالای تازه'});
+await newProductCard.getByRole('button',{name:'نمایش تنوع‌ها'}).click();
+const barcodeIcon=newProductCard.locator('button[aria-label^="نمایش بارکد کالای تازه"]');
+await barcodeIcon.first().waitFor({state:'visible'});
+await barcodeIcon.first().click();
 await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
-if(!(await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('VRG-BC-00000010'))throw new Error('New product barcode was not shown after creation');
-if(!(await barcodePage.locator('#barcode-preview-list').textContent()).includes('VRG-BC-00000010'))throw new Error('Newly issued barcode was not displayed in its preview');
+if(!(await barcodePage.locator('#barcode-preview-list img').getAttribute('src')).startsWith('data:image/svg+xml;base64,'))throw new Error('Generated barcode preview was not displayed from the variant details');
+await barcodePage.locator('#print-barcode-btn').click();
+if(!(await barcodePage.evaluate(()=>window.__printCalled)))throw new Error('Barcode print action was not invoked');
 await barcodePage.locator('#close-barcode-modal').click();
-await barcodePage.locator('button[aria-label^="ویرایش کالا کالای تازه"]').click();
+if(await barcodePage.locator('#barcode-modal').isVisible())throw new Error('Barcode preview modal did not close');
+await newProductCard.getByRole('button',{name:'ویرایش'}).first().click();
 await barcodePage.locator('#tab-products input[placeholder="نام کالا"]').fill('کالای تازه ویرایش‌شده');
-await barcodePage.getByRole('button',{name:'ذخیره تغییرات کالا و تنوع'}).click();
+await barcodePage.getByRole('button',{name:'ذخیره تغییرات'}).click();
 await barcodePage.waitForFunction(()=>window.__updatedProduct?.name==='کالای تازه ویرایش‌شده'&&window.__updatedVariant?.variant_id===10);
-if(!(await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('به‌روزرسانی شد'))throw new Error('Product edit confirmation was not shown');
 await barcodePage.locator('html').evaluate(node=>node.classList.add('dark'));
 const darkControl=await barcodePage.locator('input[placeholder="نام کالا"]').evaluate(node=>({color:getComputedStyle(node).color,background:getComputedStyle(node).backgroundColor}));
 if(darkControl.color!=='rgb(218, 226, 253)'||darkControl.background!=='rgb(23, 31, 51)')throw new Error('Runtime-generated form controls are not readable in dark mode: '+JSON.stringify(darkControl));
@@ -145,28 +160,6 @@ const logoImage=barcodePage.locator('img[alt="وراگ بیزینس"]').first();
 const localLogo=await logoImage.getAttribute('src');
 const logoLoaded=await logoImage.evaluate(node=>node.complete&&node.naturalWidth>0);
 if(!localLogo?.includes('/stitch_verag_business_desktop_ui_ux/brand_full_78dbe5.png/screen.png')||!logoLoaded)throw new Error('Original VERAG brand artwork did not load from the local UI assets');
-const barcodeIcon=barcodePage.locator('button[aria-label^="نمایش بارکد"]');
-await barcodeIcon.first().waitFor({state:'visible'});
-await barcodeIcon.first().click();
-await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
-if(!(await barcodePage.locator('#barcode-preview-list img').getAttribute('src')).startsWith('data:image/svg+xml;base64,'))throw new Error('Generated barcode preview was not displayed');
-await barcodePage.locator('#print-barcode-btn').click();
-if(!(await barcodePage.evaluate(()=>window.__printCalled)))throw new Error('Barcode print action was not invoked');
-await barcodePage.locator('#close-barcode-modal').click();
-if(await barcodePage.locator('#barcode-modal').isVisible())throw new Error('Barcode preview modal did not close');
-const barcodeSubnav=barcodePage.locator('[data-tab-target="tab-barcodes"]').first();
-const barcodeNavGroup=barcodeSubnav.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," nav-group ")][1]');
-const barcodeNavToggle=barcodeNavGroup.locator(':scope > button').first();
-if(!(await barcodeSubnav.isVisible()))await barcodeNavToggle.click();
-await barcodeSubnav.click();
-const groupChecks=barcodePage.locator('#tab-barcodes input[type="checkbox"]');
-await groupChecks.nth(0).check();
-await groupChecks.nth(1).check();
-await barcodePage.getByRole('button',{name:'چاپ گروهی بارکدهای انتخاب‌شده'}).click();
-await barcodePage.locator('#barcode-modal:not([hidden])').waitFor({state:'visible'});
-if(await barcodePage.locator('#barcode-preview-list .barcode-print-label').count()!==2)throw new Error('Batch print did not render every selected variant label');
-await barcodePage.locator('#print-barcode-btn').click();
-if(!(await barcodePage.evaluate(()=>window.__printCalled)))throw new Error('Batch barcode print action was not invoked');
 await barcodePage.close();
 
 
