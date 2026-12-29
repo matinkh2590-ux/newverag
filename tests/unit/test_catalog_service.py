@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import pytest
 from app.application.services.catalog_service import (
     CatalogError, assign_barcode, create_product, create_product_bundle, create_product_with_variants, create_variant,
