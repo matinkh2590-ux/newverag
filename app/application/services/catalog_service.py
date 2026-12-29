@@ -587,7 +587,8 @@ def update_variant(
             """UPDATE product_variants SET title=?,variant_code=?,attributes_json=?,
                purchase_price_minor=?,sale_price_minor=?,is_active=?,updated_at=? WHERE id=?""",
             (title, normalized_code,
-             json.dumps(attributes or {}, ensure_ascii=False, sort_keys=True),
+             json.dumps(normalized_attributes, ensure_ascii=False, sort_keys=True)
+             if attributes is not None else current["attributes_json"],
              purchase_price_minor, sale_price_minor, int(is_active), now, variant_id),
         )
         if cursor.rowcount != 1:
