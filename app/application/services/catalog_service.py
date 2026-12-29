@@ -544,8 +544,6 @@ def update_variant(
         raise CatalogError("purchase_price_minor must be a non-negative integer")
     if isinstance(sale_price_minor, bool) or not isinstance(sale_price_minor, int) or sale_price_minor < 0:
         raise CatalogError("sale_price_minor must be a non-negative integer")
-    if attributes is not None and not all(isinstance(k, str) and isinstance(v, str) for k, v in attributes.items()):
-        raise CatalogError("variant attributes must be string pairs")
     normalized_attributes = {}
     if attributes is not None:
         if not isinstance(attributes, dict) or not all(
