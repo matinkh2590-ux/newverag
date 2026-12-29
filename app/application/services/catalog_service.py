@@ -429,10 +429,17 @@ def create_product_with_variants(
         connection.execute("BEGIN IMMEDIATE")
     try:
         if product_id is None:
-            if category_id is not None and not connection.execute(
-                "SELECT 1 FROM product_categories WHERE id=? AND is_active=1", (category_id,)
-            ).fetchone():
-                raise CatalogError("active category not found")
+            if category_id is not None:
+                category = connection.execute(
+                    "SELECT id FROM product_categories WHERE id=? AND is_active=1", (category_id,)
+                ).fetchone()
+                if category is None:
+                    raise CatalogError("active category not found")
+                if connection.execute(
+                    "SELECT 1 FROM product_categories WHERE parent_id=? AND is_active=1 LIMIT 1",
+                    (category_id,),
+                ).fetchone():
+                    raise CatalogError("select a subcategory instead of a parent category")
             cursor = connection.execute(
                 """INSERT INTO products(sku,name,category_id,description,created_at,updated_at)
                    VALUES(?,?,?,?,?,?)""",
@@ -446,6 +453,18 @@ def create_product_with_variants(
             ).fetchone():
                 raise CatalogError("active product not found")
             event_type = "product_variants_added"
+            existing_rows = connection.execute(
+                "SELECT attributes_json FROM product_variants WHERE product_id=?",
+                (product_id,),
+            ).fetchall()
+            for existing in existing_rows:
+                try:
+                    existing_attributes = json.loads(existing["attributes_json"] or "{}")
+                except (TypeError, json.JSONDecodeError):
+                    existing_attributes = {}
+                existing_signature = json.dumps(existing_attributes, ensure_ascii=False, sort_keys=True)
+                if existing_signature in seen:
+                    raise CatalogError("variant combination already exists")
 
         variant_ids = []
         for item in normalized_variants:
