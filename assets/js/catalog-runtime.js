@@ -91,6 +91,7 @@
  const readAxes=()=>{
   const rows=[...axisPanel.children];const result=[],seen=new Set();
   for(const row of rows){const inputs=row.querySelectorAll('input');const key=inputs[0]?.value.trim();const values=(inputs[1]?.value||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean);
+   if(!key&&!values.length)continue;
    if(!key||!values.length)throw Error('نام ویژگی و دست‌کم یک گزینه برای هر ویژگی الزامی است.');
    if(seen.has(key))throw Error('نام ویژگی تکراری است: '+key);seen.add(key);result.push({key,values:[...new Set(values)]});
   }
@@ -118,13 +119,14 @@
  };
  const resetForm=()=>{
   editing=null;axes=[];variantRows=[];[pName,pSku,pDesc].forEach(x=>x.value='');pCategory.value='';
-  axisPanel.replaceChildren();variantBody.replaceChildren();pSave.textContent='ثبت کالا و تنوع‌ها';pCancel.hidden=true;
+  axisPanel.replaceChildren();addAxis();variantBody.replaceChildren();pSave.textContent='ثبت کالا و تنوع‌ها';pCancel.hidden=true;
   pPanel.querySelector('h2').textContent='ثبت کالا و تنوع‌ها در یک مرحله';
   addAxisButton.hidden=false;buildButton.hidden=false;pStatus.textContent='';
  };
  const startEdit=(product,variant)=>{
-  editing={product_id:product.product_id,variant_id:variant.variant_id};
+  editing={product_id:product.product_id,variant_id:variant.variant_id,category_id:product.category_id};
   pName.value=product.product_name||'';pSku.value=product.sku||'';pDesc.value=product.description||'';
+  if(product.category_id&&!Array.from(pCategory.options).some(o=>o.value===String(product.category_id))){const o=el('option','',categoryPath(product.category_id));o.value=product.category_id;pCategory.append(o)}
   pCategory.value=product.category_id?String(product.category_id):'';
   axisPanel.replaceChildren();addAxisButton.hidden=true;buildButton.hidden=true;
   const attrs=parseAttributes(variant.attributes_json);variantRows=[{title:variant.variant_title,attributes:attrs,quantity_micros:Number(variant.quantity_micros||0),purchase_price_minor:Number(variant.purchase_price_minor||0),sale_price_minor:Number(variant.sale_price_minor||0)}];
@@ -133,8 +135,9 @@
   document.querySelector('[data-tab-target="tab-products"]')?.click();pName.focus();
  };
  const startAddVariant=product=>{
-  editing={product_id:product.product_id,addVariant:true};
+  editing={product_id:product.product_id,addVariant:true,category_id:product.category_id};
   pName.value=product.product_name||'';pSku.value=product.sku||'';pDesc.value=product.description||'';
+  if(product.category_id&&!Array.from(pCategory.options).some(o=>o.value===String(product.category_id))){const o=el('option','',categoryPath(product.category_id));o.value=product.category_id;pCategory.append(o)}
   pCategory.value=product.category_id?String(product.category_id):'';
   axisPanel.replaceChildren();variantRows=[];addAxisButton.hidden=false;buildButton.hidden=false;
   pPanel.querySelector('h2').textContent='افزودن تنوع به '+product.product_name;
@@ -234,7 +237,7 @@
   const variantsPayload=variantRows.map(v=>({title:v.title,attributes:v.attributes,initial_quantity_micros:Number(v.quantity_micros||0),purchase_price_minor:Number(v.purchase_price_minor||0),sale_price_minor:Number(v.sale_price_minor||0)}));
   let successMessage='';
   if(editing?.variant_id){
-   const productResult=await (await ensureApi()).update_product({product_id:editing.product_id,name:pName.value.trim(),sku:pSku.value.trim()||null,category_id:pCategory.value?Number(pCategory.value):null,description:pDesc.value,is_active:true});
+   const productResult=await (await ensureApi()).update_product({product_id:editing.product_id,name:pName.value.trim(),sku:pSku.value.trim()||null,category_id:pCategory.value?Number(pCategory.value):(editing.category_id||null),description:pDesc.value,is_active:true});
    if(!productResult?.ok)throw Error(productResult?.error||'ویرایش کالا ناموفق بود');
    const v=variantRows[0],variantResult=await (await ensureApi()).update_variant({variant_id:editing.variant_id,title:v.title,attributes:v.attributes,purchase_price_minor:v.purchase_price_minor,sale_price_minor:v.sale_price_minor,is_active:true});
    if(!variantResult?.ok)throw Error(variantResult?.error||'ویرایش تنوع ناموفق بود');
