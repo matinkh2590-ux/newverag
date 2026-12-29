@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from app.application.services.documents_service import DocumentError, post_purchase, post_sale
-from app.application.services.catalog_service import CatalogError, create_product_bundle, create_variant, update_product, update_variant, assign_barcode, retire_barcode
+from app.application.services.catalog_service import CatalogError, create_product_bundle, create_product_with_variants, create_variant, update_product, update_variant, assign_barcode, retire_barcode
 from app.application.services.party_service import PartyError, create_party, update_party
 from app.application.services.inventory_service import InventoryError, post_inventory_adjustment
 from app.application.services.returns_service import ReturnError, post_purchase_return, post_sales_return
@@ -122,7 +122,7 @@ class DesktopApi:
             with closing(self._open()) as connection:
                 rows = connection.execute(
                     """SELECT p.id AS product_id,p.name AS product_name,p.sku,p.description,
-                              p.category_id,c.name AS category_name,p.is_active AS product_active,
+                              p.category_id,c.name AS category_name,pc.name AS parent_category_name,p.is_active AS product_active,
                               v.id AS variant_id,v.title AS variant_title,v.variant_code,
                               v.attributes_json,v.purchase_price_minor,v.sale_price_minor,
                               v.is_active AS variant_active,
@@ -131,6 +131,7 @@ class DesktopApi:
                               (SELECT GROUP_CONCAT(b.barcode, ', ') FROM barcode_registry b
                                WHERE b.variant_id=v.id AND b.retired_at IS NULL) AS barcodes
                        FROM products p LEFT JOIN product_categories c ON c.id=p.category_id
+                       LEFT JOIN product_categories pc ON pc.id=c.parent_id
                        LEFT JOIN product_variants v ON v.product_id=p.id
                        ORDER BY p.name,p.id,v.id"""
                 ).fetchall()
@@ -153,6 +154,25 @@ class DesktopApi:
                     barcode=payload.get("barcode"), symbology=payload.get("symbology", "EAN13"),
                 )
                 return {"ok": True, "product_id": product_id, "variant_id": variant_id, "barcode_id": barcode_id}
+        except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
+            return self._error(exc)
+
+
+    def create_product_with_variants(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return self._error(CatalogError("product payload must be an object"))
+        try:
+            with closing(self._open()) as connection:
+                product_id, variant_ids = create_product_with_variants(
+                    connection,
+                    name=payload.get("name"),
+                    sku=payload.get("sku"),
+                    category_id=payload.get("category_id"),
+                    description=payload.get("description", ""),
+                    variants=payload.get("variants", []),
+                    product_id=payload.get("product_id"),
+                )
+                return {"ok": True, "product_id": product_id, "variant_ids": variant_ids}
         except (CatalogError, sqlite3.Error, TypeError, AttributeError) as exc:
             return self._error(exc)
 
