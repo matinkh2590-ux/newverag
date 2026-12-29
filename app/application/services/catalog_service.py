@@ -546,13 +546,36 @@ def update_variant(
         raise CatalogError("sale_price_minor must be a non-negative integer")
     if attributes is not None and not all(isinstance(k, str) and isinstance(v, str) for k, v in attributes.items()):
         raise CatalogError("variant attributes must be string pairs")
+    normalized_attributes = {}
+    if attributes is not None:
+        if not isinstance(attributes, dict) or not all(
+            isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
+            for k, v in attributes.items()
+        ):
+            raise CatalogError("variant attributes must be non-empty string pairs")
+        normalized_attributes = {k.strip(): v.strip() for k, v in attributes.items()}
     now = _now()
     with connection:
         current = connection.execute(
-            "SELECT variant_code FROM product_variants WHERE id=?", (variant_id,)
+            "SELECT product_id,variant_code,attributes_json FROM product_variants WHERE id=?",
+            (variant_id,),
         ).fetchone()
         if current is None:
             raise CatalogError("variant not found")
+        if attributes is not None:
+            signature = json.dumps(normalized_attributes, ensure_ascii=False, sort_keys=True)
+            existing_rows = connection.execute(
+                "SELECT id,attributes_json FROM product_variants WHERE product_id=? AND id<>?",
+                (current["product_id"], variant_id),
+            ).fetchall()
+            for existing in existing_rows:
+                try:
+                    existing_attributes = json.loads(existing["attributes_json"] or "{}")
+                except (TypeError, json.JSONDecodeError):
+                    existing_attributes = {}
+                existing_signature = json.dumps(existing_attributes, ensure_ascii=False, sort_keys=True)
+                if existing_signature == signature:
+                    raise CatalogError("variant combination already exists")
         normalized_code = variant_code.strip() if variant_code and variant_code.strip() else current["variant_code"]
         if not normalized_code:
             normalized_code = _unique_internal_code(connection, variant_id)
