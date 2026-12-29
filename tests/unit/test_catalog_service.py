@@ -272,3 +272,23 @@ def test_create_product_with_variants_rejects_negative_opening_stock(db):
             variants=[{"title": "اصلی", "initial_quantity_micros": -1}],
         )
     assert db.execute("SELECT COUNT(*) FROM products").fetchone()[0] == 0
+
+
+def test_existing_product_rejects_duplicate_variant_combination_but_accepts_new_one(db):
+    product_id, first_ids = create_product_with_variants(
+        db, name="Existing product",
+        variants=[{"title": "مشکی / L", "attributes": {"رنگ": "مشکی", "سایز": "L"}}],
+    )
+    with pytest.raises(CatalogError, match="variant combination already exists"):
+        create_product_with_variants(
+            db, name="Existing product", product_id=product_id,
+            variants=[{"title": "L مشکی", "attributes": {"سایز": "L", "رنگ": "مشکی"}}],
+        )
+    _, second_ids = create_product_with_variants(
+        db, name="Existing product", product_id=product_id,
+        variants=[{"title": "مشکی / XL", "attributes": {"رنگ": "مشکی", "سایز": "XL"}}],
+    )
+    assert len(first_ids) == 1 and len(second_ids) == 1
+    assert db.execute(
+        "SELECT COUNT(*) FROM product_variants WHERE product_id=?", (product_id,)
+    ).fetchone()[0] == 2
