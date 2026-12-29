@@ -292,3 +292,31 @@ def test_existing_product_rejects_duplicate_variant_combination_but_accepts_new_
     assert db.execute(
         "SELECT COUNT(*) FROM product_variants WHERE product_id=?", (product_id,)
     ).fetchone()[0] == 2
+
+
+def test_update_variant_rejects_duplicate_attribute_combination(db):
+    product_id, variant_ids = create_product_with_variants(
+        db,
+        name="Variant edit uniqueness",
+        variants=[
+            {"title": "مشکی / L", "attributes": {"رنگ": "مشکی", "سایز": "L"}},
+            {"title": "مشکی / XL", "attributes": {"رنگ": "مشکی", "سایز": "XL"}},
+        ],
+    )
+    with pytest.raises(CatalogError, match="variant combination already exists"):
+        update_variant(
+            db,
+            variant_ids[0],
+            title="مشکی / XL",
+            attributes={"رنگ": "مشکی", "سایز": "XL"},
+            purchase_price_minor=0,
+            sale_price_minor=0,
+        )
+    rows = db.execute(
+        "SELECT id,attributes_json FROM product_variants WHERE product_id=? ORDER BY id",
+        (product_id,),
+    ).fetchall()
+    assert [json.loads(row["attributes_json"]) for row in rows] == [
+        {"رنگ": "مشکی", "سایز": "L"},
+        {"رنگ": "مشکی", "سایز": "XL"},
+    ]
