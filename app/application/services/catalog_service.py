@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import uuid
 from datetime import datetime, timezone
 
 
@@ -364,6 +365,154 @@ def create_product_bundle(
         raise CatalogError(str(exc)) from exc
 
 
+
+def create_product_with_variants(
+    connection: sqlite3.Connection, *, name: str, variants: list[dict],
+    sku: str | None = None, category_id: int | None = None,
+    description: str = "", product_id: int | None = None,
+) -> tuple[int, list[int]]:
+    """Create one product and all of its sellable variants with opening stock atomically."""
+    name = _required_text(name, "name")
+    if not isinstance(variants, list) or not variants or len(variants) > 200:
+        raise CatalogError("variants must contain between 1 and 200 items")
+    if category_id is not None and (
+        isinstance(category_id, bool) or not isinstance(category_id, int) or category_id < 1
+    ):
+        raise CatalogError("category_id must be a positive integer")
+    if product_id is not None and (
+        isinstance(product_id, bool) or not isinstance(product_id, int) or product_id < 1
+    ):
+        raise CatalogError("product_id must be a positive integer")
+
+    normalized_variants = []
+    seen = set()
+    for index, item in enumerate(variants):
+        if not isinstance(item, dict):
+            raise CatalogError("each variant must be an object")
+        attributes = item.get("attributes") or {}
+        if not isinstance(attributes, dict) or not all(
+            isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
+            for k, v in attributes.items()
+        ):
+            raise CatalogError("variant attributes must be non-empty string pairs")
+        attributes = {k.strip(): v.strip() for k, v in attributes.items()}
+        signature = json.dumps(attributes, ensure_ascii=False, sort_keys=True)
+        if signature in seen:
+            raise CatalogError("duplicate variant combination")
+        seen.add(signature)
+        title = item.get("title")
+        if not isinstance(title, str) or not title.strip():
+            title = " / ".join(attributes.values()) if attributes else "اصلی"
+        title = _required_text(title, "variant title")
+        code = item.get("variant_code")
+        code = code.strip() if isinstance(code, str) and code.strip() else None
+        buy = item.get("purchase_price_minor", 0)
+        sell = item.get("sale_price_minor", 0)
+        quantity = item.get("initial_quantity_micros", 0)
+        for value, field in ((buy, "purchase_price_minor"), (sell, "sale_price_minor"),
+                             (quantity, "initial_quantity_micros")):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise CatalogError(f"{field} must be a non-negative integer")
+        if code and _identifier_conflicts(connection, code):
+            raise CatalogError("variant code is already used by another barcode or variant")
+        normalized_variants.append({
+            "title": title, "attributes": attributes, "variant_code": code,
+            "purchase_price_minor": buy, "sale_price_minor": sell,
+            "initial_quantity_micros": quantity,
+        })
+
+    now = _now()
+    sku = sku.strip() if isinstance(sku, str) and sku.strip() else None
+    if product_id is None:
+        connection.execute("BEGIN IMMEDIATE")
+    else:
+        connection.execute("BEGIN IMMEDIATE")
+    try:
+        if product_id is None:
+            if category_id is not None and not connection.execute(
+                "SELECT 1 FROM product_categories WHERE id=? AND is_active=1", (category_id,)
+            ).fetchone():
+                raise CatalogError("active category not found")
+            cursor = connection.execute(
+                """INSERT INTO products(sku,name,category_id,description,created_at,updated_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (sku, name, category_id, description.strip() if isinstance(description, str) else "", now, now),
+            )
+            product_id = int(cursor.lastrowid)
+            event_type = "product_created_with_variants"
+        else:
+            if not connection.execute(
+                "SELECT 1 FROM products WHERE id=? AND is_active=1", (product_id,)
+            ).fetchone():
+                raise CatalogError("active product not found")
+            event_type = "product_variants_added"
+
+        variant_ids = []
+        for item in normalized_variants:
+            cursor = connection.execute(
+                """INSERT INTO product_variants(product_id,variant_code,title,attributes_json,
+                   purchase_price_minor,sale_price_minor,created_at,updated_at)
+                   VALUES(?,?,?,?,?,?,?,?)""",
+                (product_id, item["variant_code"], item["title"],
+                 json.dumps(item["attributes"], ensure_ascii=False, sort_keys=True),
+                 item["purchase_price_minor"], item["sale_price_minor"], now, now),
+            )
+            variant_id = int(cursor.lastrowid)
+            variant_ids.append(variant_id)
+            variant_code = item["variant_code"] or _unique_internal_code(connection, variant_id)
+            connection.execute(
+                "UPDATE product_variants SET variant_code=? WHERE id=?",
+                (variant_code, variant_id),
+            )
+            barcode = _unique_internal_barcode(connection, variant_id)
+            connection.execute(
+                """INSERT INTO barcode_registry(variant_id,barcode,symbology,created_at)
+                   VALUES(?,?,'CODE128',?)""",
+                (variant_id, barcode, now),
+            )
+            quantity = item["initial_quantity_micros"]
+            if quantity > 0:
+                unit_cost = item["purchase_price_minor"]
+                value_minor = (quantity * unit_cost + 500_000) // 1_000_000
+                source_id = "OPEN-" + uuid.uuid4().hex
+                connection.execute(
+                    """INSERT INTO stock_movements(
+                       variant_id,quantity_delta_micros,movement_type,source_type,source_id,
+                       source_line_id,unit_cost_snapshot_minor,occurred_at,created_at)
+                       VALUES(?,?,'opening','opening_stock',?,?,?, ?,?)""",
+                    (variant_id, quantity, source_id, str(variant_id), unit_cost, now, now),
+                )
+                connection.execute(
+                    """INSERT INTO variant_inventory_valuation(
+                       variant_id,quantity_micros,inventory_value_minor,updated_at)
+                       VALUES(?,?,?,?)""",
+                    (variant_id, quantity, value_minor, now),
+                )
+            connection.execute(
+                """INSERT INTO audit_log(event_type,entity_type,entity_id,event_payload,created_at)
+                   VALUES('variant_created','product_variant',?,?,?)""",
+                (str(variant_id), json.dumps({
+                    "product_id": product_id, "title": item["title"],
+                    "variant_code": variant_code, "barcode": barcode,
+                    "initial_quantity_micros": quantity,
+                }, ensure_ascii=False), now),
+            )
+        connection.execute(
+            """INSERT INTO audit_log(event_type,entity_type,entity_id,event_payload,created_at)
+               VALUES(?,?,?, ?,?)""",
+            (event_type, "product", str(product_id), json.dumps({
+                "name": name, "variant_ids": variant_ids,
+            }, ensure_ascii=False), now),
+        )
+        connection.commit()
+        return product_id, variant_ids
+    except (sqlite3.Error, CatalogError) as exc:
+        connection.rollback()
+        if isinstance(exc, CatalogError):
+            raise
+        raise CatalogError(str(exc)) from exc
+
+
 def update_variant(
     connection: sqlite3.Connection, variant_id: int, *, title: str,
     variant_code: str | None = None, attributes: dict[str, str] | None = None,
@@ -413,10 +562,14 @@ def create_category(connection: sqlite3.Connection, *, name: str, parent_id: int
     name = _required_text(name, "name")
     now = _now()
     with connection:
-        if parent_id is not None and not connection.execute(
-            "SELECT 1 FROM product_categories WHERE id=? AND is_active=1", (parent_id,)
-        ).fetchone():
-            raise CatalogError("active parent category not found")
+        if parent_id is not None:
+            parent = connection.execute(
+                "SELECT parent_id FROM product_categories WHERE id=? AND is_active=1", (parent_id,)
+            ).fetchone()
+            if parent is None:
+                raise CatalogError("active parent category not found")
+            if parent["parent_id"] is not None:
+                raise CatalogError("category hierarchy supports at most two levels")
         cursor = connection.execute(
             "INSERT INTO product_categories(name,parent_id,created_at,updated_at) VALUES(?,?,?,?)",
             (name, parent_id, now, now),
