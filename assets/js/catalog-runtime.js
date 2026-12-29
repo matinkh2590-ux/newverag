@@ -65,6 +65,7 @@
     label.append(el('div','text-xs font-semibold text-center',result.variant.product_name+' — '+result.variant.variant_title));
     const image=el('img','w-full max-h-24 object-contain');image.alt='برچسب بارکد';image.src=item.image_data_uri;label.append(image);
     const ext=item.symbology==='QR'?'png':'svg';const action=()=>downloadData(image.src,'verag-'+variantId+'-'+item.barcode+'.'+ext);
+    label.append(el('div','text-[11px] font-mono text-center break-all',item.barcode));
     label.append(el('div','text-[11px] text-center',money(result.variant.sale_price_minor)));
     const download=button('دانلود برچسب',true);download.className='barcode-modal-actions rounded border px-3 py-1 text-xs';download.onclick=action;label.append(download);
     barcodePreview.append(label);if(!firstDownload)firstDownload=action;
@@ -228,24 +229,24 @@
  };
  pCancel.onclick=()=>resetForm();
  pSave.onclick=()=>runAction(pSave,pStatus,async()=>{
-  if(!pName.value.trim()||!pCategory.value)throw Error('نام کالا و دسته‌بندی را مشخص کنید.');
+  if(!pName.value.trim()||(!pCategory.value&&!editing?.addVariant))throw Error('نام کالا و دسته‌بندی را مشخص کنید.');
   if(!variantRows.length)throw Error('ابتدا ترکیب‌های تنوع را بسازید.');
   const variantsPayload=variantRows.map(v=>({title:v.title,attributes:v.attributes,initial_quantity_micros:Number(v.quantity_micros||0),purchase_price_minor:Number(v.purchase_price_minor||0),sale_price_minor:Number(v.sale_price_minor||0)}));
+  let successMessage='';
   if(editing?.variant_id){
-   const productResult=await (await ensureApi()).update_product({product_id:editing.product_id,name:pName.value.trim(),sku:pSku.value.trim()||null,category_id:Number(pCategory.value),description:pDesc.value,is_active:true});
+   const productResult=await (await ensureApi()).update_product({product_id:editing.product_id,name:pName.value.trim(),sku:pSku.value.trim()||null,category_id:pCategory.value?Number(pCategory.value):null,description:pDesc.value,is_active:true});
    if(!productResult?.ok)throw Error(productResult?.error||'ویرایش کالا ناموفق بود');
    const v=variantRows[0],variantResult=await (await ensureApi()).update_variant({variant_id:editing.variant_id,title:v.title,attributes:v.attributes,purchase_price_minor:v.purchase_price_minor,sale_price_minor:v.sale_price_minor,is_active:true});
    if(!variantResult?.ok)throw Error(variantResult?.error||'ویرایش تنوع ناموفق بود');
-   pStatus.textContent='اطلاعات کالا و تنوع به‌روزرسانی شد.';pStatus.className='text-sm text-success';
+   successMessage='اطلاعات کالا و تنوع به‌روزرسانی شد.';
   }else{
-   const payload={name:pName.value.trim(),sku:pSku.value.trim()||null,category_id:Number(pCategory.value),description:pDesc.value,variants:variantsPayload};
+   const payload={name:pName.value.trim(),sku:pSku.value.trim()||null,category_id:pCategory.value?Number(pCategory.value):null,description:pDesc.value,variants:variantsPayload};
    if(editing?.addVariant)payload.product_id=editing.product_id;
    const result=await (await ensureApi()).create_product_with_variants(payload);
    if(!result?.ok)throw Error(result?.error||'ثبت کالا و تنوع‌ها ناموفق بود');
-   pStatus.textContent=editing?.addVariant?'تنوع‌های جدید ثبت شدند.':'کالا و '+result.variant_ids.length+' تنوع ثبت شدند. بارکد هر تنوع از داخل جزئیات همان کالا در دسترس است.';
-   pStatus.className='text-sm text-success';
+   successMessage=editing?.addVariant?'تنوع‌های جدید ثبت شدند.':'کالا و '+result.variant_ids.length+' تنوع ثبت شدند. بارکد هر تنوع از داخل جزئیات همان کالا در دسترس است.';
   }
-  resetForm();await refresh();
+  resetForm();pStatus.textContent=successMessage;pStatus.className='text-sm text-success';await refresh();
  });
  cSave.onclick=()=>runAction(cSave,cStatus,async()=>{
   if(!cName.value.trim())throw Error('نام دسته‌بندی را وارد کنید.');
