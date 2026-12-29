@@ -386,10 +386,12 @@ def create_product_with_variants(
 
     normalized_variants = []
     seen = set()
-    for index, item in enumerate(variants):
+    for item in variants:
         if not isinstance(item, dict):
             raise CatalogError("each variant must be an object")
-        attributes = item.get("attributes") or {}
+        attributes = item.get("attributes", {})
+        if attributes is None:
+            attributes = {}
         if not isinstance(attributes, dict) or not all(
             isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
             for k, v in attributes.items()
@@ -423,10 +425,7 @@ def create_product_with_variants(
 
     now = _now()
     sku = sku.strip() if isinstance(sku, str) and sku.strip() else None
-    if product_id is None:
-        connection.execute("BEGIN IMMEDIATE")
-    else:
-        connection.execute("BEGIN IMMEDIATE")
+    connection.execute("BEGIN IMMEDIATE")
     try:
         if product_id is None:
             if category_id is not None:
