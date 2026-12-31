@@ -1,7 +1,7 @@
 name: Stage 3 Windows desktop package
 on:
   push:
-    branches: [stage3-hardening, feature/catalog-variants-hierarchy-2026-12-29]
+    branches: [stage3-hardening, feature/catalog-variants-hierarchy-2026-12-29, fix/runtime-stability-audit-2026-12-31]
     paths:
       - "app/**"
       - "assets/**"
@@ -13,7 +13,7 @@ on:
       - ".github/workflows/windows-package.yml"
       - "tests/**"
   pull_request:
-    branches: [stage3-development]
+    branches: [stage3-development, feature/catalog-variants-hierarchy-2026-12-29]
   workflow_dispatch:
 permissions:
   contents: read
