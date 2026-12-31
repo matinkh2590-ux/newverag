@@ -477,7 +477,7 @@ class DesktopApi:
     def poll_mobile_scan_session(self, token: str) -> dict[str, Any]:
         try:
             result = self.mobile_scanner.poll(token)
-            if result.get("status") in {"received", "expired"}:
+            if result.get("status") == "expired":
                 self.mobile_scanner.stop()
             return {"ok": True, **result}
         except MobileScannerError as exc:
