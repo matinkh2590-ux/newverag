@@ -348,7 +348,7 @@ await setupPage.close();
 
 const entryPage=await browser.newPage();
 await entryPage.goto('file://'+path.join(root,'index.html'),{waitUntil:'domcontentloaded'});
-await entryPage.waitForURL(/screens\\/dashboard\\/Dashboard\\.html$/,{timeout:5000});
+await entryPage.waitForURL(url=>url.includes('/screens/dashboard/Dashboard.html'),{timeout:5000});
 if(!entryPage.url().endsWith('/screens/dashboard/Dashboard.html'))throw new Error('Desktop entry page did not reach the dashboard');
 await entryPage.close();
 
