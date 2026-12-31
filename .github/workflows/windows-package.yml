@@ -11,6 +11,7 @@ on:
       - "VeragBusiness.spec"
       - "installer/**"
       - ".github/workflows/windows-package.yml"
+      - "tests/**"
   pull_request:
     branches: [stage3-development]
   workflow_dispatch:
@@ -27,15 +28,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install UI test and build dependencies
+        run: npm install
       - name: Build current local UI assets
-        run: |
-          npm install
-          npm run build:assets
+        run: npm run build:assets
+      - name: Run desktop UI smoke tests
+        run: npm run test:uiux
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install application and packaging dependencies
-        run: python -m pip install ".[build]"
+      - name: Install application, test and packaging dependencies
+        run: python -m pip install ".[build,dev]"
+      - name: Check Python syntax
+        run: python -m compileall -q app tests
+      - name: Run backend regression tests
+        run: python -m pytest -q
+      - name: Check JavaScript syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path assets/js -Filter *.js -Recurse | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($_.FullName)" }
+          }
       - name: Build Windows desktop application
         run: pyinstaller --noconfirm --clean VeragBusiness.spec
       - name: Verify packaged application files
@@ -65,10 +79,21 @@ jobs:
           if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
           $installer = Join-Path (Get-Location) "dist/installer/VeragBusiness-Setup-0.1.0.exe"
           Start-Process -FilePath $installer -ArgumentList @("/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait
-          if (!(Test-Path (Join-Path $installDir "VeragBusiness.exe"))) { throw "Installed executable missing from default per-user install path: $installDir" }
+          $exe = Join-Path $installDir "VeragBusiness.exe"
+          if (!(Test-Path $exe)) { throw "Installed executable missing from default per-user install path: $installDir" }
           if (!(Test-Path (Join-Path $installDir "_internal/index.html"))) { throw "Installed application UI missing" }
+
+          # Verify that the packaged desktop process survives startup. This is
+          # intentionally separate from the installer smoke test.
+          $app = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 20
+          $app.Refresh()
+          if ($app.HasExited) { throw "Desktop application exited during startup (code: $($app.ExitCode))" }
+          Stop-Process -Id $app.Id -Force
+          Start-Sleep -Seconds 2
+
           Start-Process -FilePath (Join-Path $installDir "unins000.exe") -ArgumentList @("/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait
-          if (Test-Path (Join-Path $installDir "VeragBusiness.exe")) { throw "Uninstaller left the executable behind" }
+          if (Test-Path $exe) { throw "Uninstaller left the executable behind" }
           if (Test-Path (Join-Path $installDir "_internal")) { throw "Uninstaller left application files behind" }
       - uses: actions/upload-artifact@v4
         with:
