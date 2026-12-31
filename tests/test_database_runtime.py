@@ -3,7 +3,6 @@ from __future__ import annotations
 import sqlite3
 
 from app.infrastructure.database.connection import connect
-from app.infrastructure.database import migrations as migrations_package
 from app.infrastructure.database.migrations import runner
 
 
