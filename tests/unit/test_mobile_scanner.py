@@ -20,7 +20,8 @@ def test_mobile_scanner_session_serves_page_and_accepts_one_barcode():
             page = response.read().decode("utf-8")
             assert response.status == 200
             assert f'data-token="{session["token"]}"' in page
-            assert 'id="scan-file"' in page
+            assert 'id="scan-video"' in page
+            assert 'id="status"' in page
 
         request = Request(
             session["url"].replace("/scan/", "/api/scan/"),
