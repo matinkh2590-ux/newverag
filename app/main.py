@@ -79,7 +79,10 @@ def main() -> None:
         )
         api.set_window(window)
         window.events.loaded += lambda: logger.info("Desktop WebView content loaded")
-        window.events.closed += lambda: logger.info("Desktop window closed")
+        try:
+            window.events.closed += lambda: logger.info("Desktop window closed")
+        except AttributeError:
+            logger.debug("Desktop window closed event is not available in this pywebview backend")
         webview.start()
         logger.info("Desktop WebView event loop ended normally")
     except Exception:
