@@ -84,7 +84,7 @@ try {
 
     $nativeResult = [UIntPtr]::Zero
     $response = [VeragDesktopSmokeNative]::SendMessageTimeout(
-        $handle, 0, [UIntPtr]::Zero, [IntPtr]::Zero, 0x0002, 3000, [ref]$nativeResult
+        $handle, 0x000D, [UIntPtr]::Zero, [IntPtr]::Zero, 0x0002, 3000, [ref]$nativeResult
     )
     if ($response -eq [IntPtr]::Zero) {
         throw "Desktop window did not respond to the post-click health check"
