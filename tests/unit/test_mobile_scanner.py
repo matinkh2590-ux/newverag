@@ -1,18 +1,22 @@
 import json
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+import ssl
 
 from app.infrastructure.mobile_scanner import MobileScannerServer
 from app.infrastructure.desktop_api import DesktopApi
+
+
+_TEST_TLS_CONTEXT = ssl._create_unverified_context()
 
 
 def test_mobile_scanner_session_serves_page_and_accepts_one_barcode():
     scanner = MobileScannerServer(host="127.0.0.1", advertised_host="127.0.0.1")
     try:
         session = scanner.start_session(ttl_seconds=60)
-        assert session["url"].startswith("http://127.0.0.1:")
+        assert session["url"].startswith("https://127.0.0.1:")
         assert session["qr_data_uri"].startswith("data:image/png;base64,")
-        with urlopen(session["url"], timeout=3) as response:
+        with urlopen(session["url"], timeout=3, context=_TEST_TLS_CONTEXT) as response:
             page = response.read().decode("utf-8")
             assert response.status == 200
             assert f'data-token="{session["token"]}"' in page
@@ -24,7 +28,7 @@ def test_mobile_scanner_session_serves_page_and_accepts_one_barcode():
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urlopen(request, timeout=3) as response:
+        with urlopen(request, timeout=3, context=_TEST_TLS_CONTEXT) as response:
             assert response.status == 200
         assert scanner.poll(session["token"]) == {
             "status": "received", "barcode": "626010420019"
