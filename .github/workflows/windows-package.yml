@@ -86,13 +86,9 @@ jobs:
           if (!(Test-Path $exe)) { throw "Installed executable missing from default per-user install path: $installDir" }
           if (!(Test-Path (Join-Path $installDir "_internal/index.html"))) { throw "Installed application UI missing" }
 
-          # Verify that the packaged desktop process survives startup. This is
-          # intentionally separate from the installer smoke test.
-          $app = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 20
-          $app.Refresh()
-          if ($app.HasExited) { throw "Desktop application exited during startup (code: $($app.ExitCode))" }
-          Stop-Process -Id $app.Id -Force
+          # Launch the installed desktop app, click an empty area, and
+          # verify that its native window remains responsive.
+          & powershell -NoProfile -ExecutionPolicy Bypass -File "tests/windows-desktop-smoke.ps1" -ExecutablePath $exe
           Start-Sleep -Seconds 2
 
           Start-Process -FilePath (Join-Path $installDir "unins000.exe") -ArgumentList @("/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait
