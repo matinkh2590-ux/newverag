@@ -1,45 +1,50 @@
 import { BrowserMultiFormatReader } from '@zxing/browser';
 
 const root = document.querySelector('main[data-token]');
-const input = document.getElementById('scan-file');
+const video = document.getElementById('scan-video');
 const status = document.getElementById('status');
 const codeView = document.getElementById('code');
 const token = root?.dataset.token;
 const reader = new BrowserMultiFormatReader();
-let busy = false;
+const lastSent = new Map();
+let controls = null;
+let active = false;
 
-if (input && status && token) {
-  input.addEventListener('change', async () => {
-    if (busy) return;
-    const file = input.files?.[0];
-    if (!file) return;
-    busy = true;
-    status.textContent = 'در حال شناسایی بارکد تصویر…';
-    codeView.textContent = '';
-    const imageUrl = URL.createObjectURL(file);
+const setStatus = message => { if (status) status.textContent = message; };
+
+if (root && video && status && token) {
+  const start = async () => {
     try {
-      const image = new Image();
-      image.src = imageUrl;
-      await image.decode();
-      const result = await reader.decodeFromImageElement(image);
-      const barcode = result.getText();
-      if (!barcode || barcode.length > 128) throw new Error('کد بارکد معتبر نیست.');
-      status.textContent = 'بارکد شناسایی شد؛ در حال ارسال به دسکتاپ…';
-      codeView.textContent = barcode;
-      const response = await fetch('/api/scan/' + encodeURIComponent(token), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ barcode })
+      setStatus('در حال فعال‌سازی دوربین… در صورت درخواست، اجازه دسترسی بدهید.');
+      controls = await reader.decodeFromVideoDevice(undefined, video, async result => {
+        if (!result || !active) return;
+        const barcode = result.getText()?.trim();
+        if (!barcode || barcode.length > 128) return;
+        const now = Date.now();
+        if (now - (lastSent.get(barcode) || 0) < 1400) return;
+        lastSent.set(barcode, now);
+        try {
+          const response = await fetch('/api/scan/' + encodeURIComponent(token), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ barcode })
+          });
+          if (!response.ok) throw new Error('ارسال بارکد انجام نشد؛ اتصال را بررسی کنید.');
+          codeView.textContent = barcode;
+          setStatus('بارکد ارسال شد. کالا را کنار بگذارید و بارکد بعدی را مقابل دوربین بگیرید.');
+        } catch (error) {
+          setStatus(error?.message || 'ارتباط با نرم‌افزار دسکتاپ قطع شد.');
+        }
       });
-      if (!response.ok) throw new Error('نشست اسکن منقضی شده یا ارسال انجام نشد.');
-      status.textContent = 'بارکد با موفقیت به نرم‌افزار دسکتاپ ارسال شد.';
-      input.disabled = true;
+      active = true;
+      setStatus('دوربین فعال است؛ بارکدها را یکی‌یکی مقابل دوربین نگه دارید.');
     } catch (error) {
-      status.textContent = error?.message || 'بارکدی در تصویر پیدا نشد؛ دوباره عکس بگیرید.';
-      input.value = '';
-    } finally {
-      URL.revokeObjectURL(imageUrl);
-      busy = false;
+      setStatus('دوربین فعال نشد. دسترسی دوربین را در مرورگر مجاز کنید و صفحه را دوباره باز کنید. ' + (error?.message || ''));
     }
-  });
+  };
+  window.addEventListener('pagehide', () => {
+    active = false;
+    controls?.stop();
+  }, { once: true });
+  start();
 }
