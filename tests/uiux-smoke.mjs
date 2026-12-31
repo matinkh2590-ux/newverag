@@ -9,7 +9,8 @@ const browser=await chromium.launch({headless:true});const results=[];
 for(const [dir,file] of pages){const fp=path.join(root,'screens',dir,file);for(const [name,width,height] of viewports){const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route(/^https?:/,route=>route.abort());await page.goto('file://'+fp,{waitUntil:'load'});
 const loadedScripts=await page.locator('script[src]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('src')));
 const sharedRuntimeIndex=loadedScripts.findIndex(src=>src?.endsWith('/assets/js/app-shell-runtime.js'));
-if(sharedRuntimeIndex>0)throw new Error('Shared desktop runtime must load before page-specific scripts: '+dir);
+const expectsSharedRuntime=!['mobile-scanner','onboarding-setup'].includes(dir);
+if(expectsSharedRuntime&&sharedRuntimeIndex!==0)throw new Error('Shared desktop runtime must be the first external script: '+dir);
 let sidebarCollapse='not-applicable';const sidebar=page.locator('#app-sidebar');const navButton=page.locator('#app-sidebar .nav-group > button').first();const navChild=page.locator('#app-sidebar .nav-group > .nav-children, #app-sidebar .nav-group > div.mt-gutter-xs').first();if(name!=='mobile'&&await sidebar.count()&&await navButton.count()&&await navButton.isVisible()){await navChild.waitFor({state:'attached'});const initiallyClosed=await navChild.evaluate(x=>x.hidden);await navButton.click();const opened=!(await navChild.evaluate(x=>x.hidden));await navButton.click();const closed=await navChild.evaluate(x=>x.hidden);sidebarCollapse=initiallyClosed&&opened&&closed?'passed':'failed';}else if(name==='mobile'&&await navChild.count()){sidebarCollapse=await navChild.evaluate(x=>x.hidden)?'passed':'failed';}if(name!=='mobile'){
  const expandable=page.locator('#app-sidebar .nav-group > button[aria-haspopup="true"]');
  for(let n=0;n<await expandable.count();n++){
