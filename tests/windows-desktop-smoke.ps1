@@ -61,7 +61,7 @@ try {
         throw "Desktop window was not created within 30 seconds"
     }
 
-    $rect = New-Object VeragDesktopSmokeNative+RECT
+    $rect = [VeragDesktopSmokeNative+RECT]::new()
     if (![VeragDesktopSmokeNative]::GetWindowRect($handle, [ref]$rect)) {
         throw "Could not read the desktop window bounds"
     }
