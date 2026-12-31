@@ -1,7 +1,7 @@
 name: Stage 3 Windows desktop package
 on:
   push:
-    branches: [stage3-hardening, feature/catalog-variants-hierarchy-2026-12-29]
+    branches: [stage3-hardening, feature/catalog-variants-hierarchy-2026-12-29, fix/runtime-stability-audit-2026-12-31]
     paths:
       - "app/**"
       - "assets/**"
@@ -11,8 +11,9 @@ on:
       - "VeragBusiness.spec"
       - "installer/**"
       - ".github/workflows/windows-package.yml"
+      - "tests/**"
   pull_request:
-    branches: [stage3-development]
+    branches: [stage3-development, feature/catalog-variants-hierarchy-2026-12-29]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,15 +28,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install UI test and build dependencies
+        run: npm install
       - name: Build current local UI assets
+        run: npm run build:assets
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+      - name: Check JavaScript syntax
+        shell: pwsh
         run: |
-          npm install
-          npm run build:assets
+          Get-ChildItem -Path assets/js -Filter *.js -Recurse | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($_.FullName)" }
+          }
+      - name: Run desktop UI smoke tests
+        run: npm run test:uiux
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install application and packaging dependencies
-        run: python -m pip install ".[build]"
+      - name: Install application, test and packaging dependencies
+        run: python -m pip install ".[build,dev]"
+      - name: Check Python syntax
+        run: python -m compileall -q app tests
+      - name: Run backend regression tests
+        run: python -m pytest -q
       - name: Build Windows desktop application
         run: pyinstaller --noconfirm --clean VeragBusiness.spec
       - name: Verify packaged application files
@@ -47,6 +63,7 @@ jobs:
           if (!(Test-Path "dist/VeragBusiness/_internal/stitch_verag_business_desktop_ui_ux/brand_full_78dbe5.png/screen.png")) { throw "Original VERAG brand artwork missing from package" }
           if (!(Test-Path "dist/VeragBusiness/_internal/app/infrastructure/database/migrations/0002_business_core.sql")) { throw "Business database migration missing from package" }
           if (!(Test-Path "dist/VeragBusiness/_internal/app/infrastructure/database/migrations/0007_repair_business_profile_and_variant_codes.sql")) { throw "Database repair migration missing from package" }
+          if (!(Test-Path "dist/VeragBusiness/_internal/app/infrastructure/database/migrations/0008_dashboard_query_indexes.sql")) { throw "Dashboard query indexes migration missing from package" }
           if (!(Test-Path "dist/VeragBusiness/_internal/screens/new-sale/NewSaleAndBarcode.html")) { throw "Sales UI missing" }
           if (!(Test-Path "dist/VeragBusiness/_internal/assets/js/sales-runtime.js")) { throw "Sales runtime missing" }
       - name: Install Inno Setup
@@ -65,11 +82,34 @@ jobs:
           if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
           $installer = Join-Path (Get-Location) "dist/installer/VeragBusiness-Setup-0.1.0.exe"
           Start-Process -FilePath $installer -ArgumentList @("/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait
-          if (!(Test-Path (Join-Path $installDir "VeragBusiness.exe"))) { throw "Installed executable missing from default per-user install path: $installDir" }
+          $exe = Join-Path $installDir "VeragBusiness.exe"
+          if (!(Test-Path $exe)) { throw "Installed executable missing from default per-user install path: $installDir" }
           if (!(Test-Path (Join-Path $installDir "_internal/index.html"))) { throw "Installed application UI missing" }
+
+          # Seed a test-only business profile so the installed app opens the
+          # dashboard rather than first-run onboarding during this smoke test.
+          python -c "from app.infrastructure.desktop_api import DesktopApi; result=DesktopApi().save_business_profile({'business_name':'Verag CI Smoke','currency_code':'IRR'}); assert result.get('ok'), result"
+
+          # Launch the installed desktop app, click an empty area, and
+          # verify that its native window remains responsive.
+          & powershell -NoProfile -ExecutionPolicy Bypass -File "tests/windows-desktop-smoke.ps1" -ExecutablePath $exe
+          Start-Sleep -Seconds 2
+
           Start-Process -FilePath (Join-Path $installDir "unins000.exe") -ArgumentList @("/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait
-          if (Test-Path (Join-Path $installDir "VeragBusiness.exe")) { throw "Uninstaller left the executable behind" }
+          if (Test-Path $exe) { throw "Uninstaller left the executable behind" }
           if (Test-Path (Join-Path $installDir "_internal")) { throw "Uninstaller left application files behind" }
+      - name: Emit desktop runtime diagnostics
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA "VeragBusiness/logs/verag.log"
+          if (Test-Path $log) {
+            Write-Host "Verag Business runtime log:"
+            Get-Content $log -Tail 120
+          } else {
+            Write-Host "No Verag Business runtime log was created."
+          }
+
       - uses: actions/upload-artifact@v4
         with:
           name: verag-business-windows-installer

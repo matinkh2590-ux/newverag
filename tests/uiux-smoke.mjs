@@ -6,7 +6,12 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const pages=[['dashboard','Dashboard.html'],['onboarding-setup','FirstLaunchSetup.html'],['new-sale','NewSaleAndBarcode.html'],['mobile-scanner','MobileBarcodeScanner.html'],['settings-backup','SettingsAndBackup.html'],['products-inventory','ProductsAndInventory.html'],['purchasing','PurchasingAndSuppliers.html'],['parties','PartiesAndLedger.html'],['finance','FinanceAndAccounting.html'],['reports','ReportsAndAnalytics.html'],['sales-history','SalesInvoicesAndReturns.html'],['settings-advanced','SettingsAndActivation.html']];
 const viewports=[['desktop',1440,960],['tablet',820,1180],['mobile',390,844]];
 const browser=await chromium.launch({headless:true});const results=[];
-for(const [dir,file] of pages){const fp=path.join(root,'screens',dir,file);for(const [name,width,height] of viewports){const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route(/^https?:/,route=>route.abort());await page.goto('file://'+fp,{waitUntil:'load'});let sidebarCollapse='not-applicable';const sidebar=page.locator('#app-sidebar');const navButton=page.locator('#app-sidebar .nav-group > button').first();const navChild=page.locator('#app-sidebar .nav-group > .nav-children, #app-sidebar .nav-group > div.mt-gutter-xs').first();if(name!=='mobile'&&await sidebar.count()&&await navButton.count()&&await navButton.isVisible()){await navChild.waitFor({state:'attached'});const initiallyClosed=await navChild.evaluate(x=>x.hidden);await navButton.click();const opened=!(await navChild.evaluate(x=>x.hidden));await navButton.click();const closed=await navChild.evaluate(x=>x.hidden);sidebarCollapse=initiallyClosed&&opened&&closed?'passed':'failed';}else if(name==='mobile'&&await navChild.count()){sidebarCollapse=await navChild.evaluate(x=>x.hidden)?'passed':'failed';}if(name!=='mobile'){
+for(const [dir,file] of pages){const fp=path.join(root,'screens',dir,file);for(const [name,width,height] of viewports){const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route(/^https?:/,route=>route.abort());await page.goto('file://'+fp,{waitUntil:'load'});
+const loadedScripts=await page.locator('script[src]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('src')));
+const sharedRuntimeIndex=loadedScripts.findIndex(src=>src?.endsWith('/assets/js/app-shell-runtime.js'));
+const expectsSharedRuntime=!['mobile-scanner','onboarding-setup'].includes(dir);
+if(expectsSharedRuntime&&sharedRuntimeIndex!==0)throw new Error('Shared desktop runtime must be the first external script: '+dir);
+let sidebarCollapse='not-applicable';const sidebar=page.locator('#app-sidebar');const navButton=page.locator('#app-sidebar .nav-group > button').first();const navChild=page.locator('#app-sidebar .nav-group > .nav-children, #app-sidebar .nav-group > div.mt-gutter-xs').first();if(name!=='mobile'&&await sidebar.count()&&await navButton.count()&&await navButton.isVisible()){await navChild.waitFor({state:'attached'});const initiallyClosed=await navChild.evaluate(x=>x.hidden);await navButton.click();const opened=!(await navChild.evaluate(x=>x.hidden));await navButton.click();const closed=await navChild.evaluate(x=>x.hidden);sidebarCollapse=initiallyClosed&&opened&&closed?'passed':'failed';}else if(name==='mobile'&&await navChild.count()){sidebarCollapse=await navChild.evaluate(x=>x.hidden)?'passed':'failed';}if(name!=='mobile'){
  const expandable=page.locator('#app-sidebar .nav-group > button[aria-haspopup="true"]');
  for(let n=0;n<await expandable.count();n++){
   const trigger=expandable.nth(n);await trigger.click();
@@ -17,10 +22,15 @@ for(const [dir,file] of pages){const fp=path.join(root,'screens',dir,file);for(c
 }
 const d=await page.evaluate(()=>({title:document.title,lang:document.documentElement.lang,dir:document.documentElement.dir,localCssLoaded:[...document.styleSheets].some(s=>s.href&&s.href.endsWith('/assets/css/app.css')),scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,bodyWidth:document.body.scrollWidth,overflowNodes:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className.slice(0,90):'',left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right),width:Math.round(e.getBoundingClientRect().width),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,overflow:getComputedStyle(e).overflowX,before:getComputedStyle(e,'::before').content,after:getComputedStyle(e,'::after').content})).filter(e=>(e.right>document.documentElement.clientWidth+1||e.left< -1||e.scrollWidth>e.clientWidth+1)&&e.overflow!=='hidden'&&e.overflow!=='auto').slice(0,40),links:[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')).filter(h=>h&&!h.startsWith('#')&&!/^(https?:|mailto:|tel:|javascript:)/.test(h))}));const broken=d.links.filter(h=>!fs.existsSync(path.resolve(path.dirname(fp),h.split('#')[0])));
 let mobileNavigation='not-applicable';if(name==='mobile'&&await page.locator('.verag-mobile-menu').count()){await page.locator('.verag-mobile-menu:visible').click({timeout:5000});const opened=await page.locator('body > div[class*="min-h-"] > aside').getAttribute('data-mobile-open')==='true';await page.locator('#verag-mobile-overlay').click({position:{x:4,y:4}});const closed=await page.locator('body > div[class*="min-h-"] > aside').getAttribute('data-mobile-open')===null;mobileNavigation=opened&&closed?'passed':'failed';}
+// Reproduce the reported blank-area interaction on every screen size.
+await page.mouse.click(2,height-2);
+await page.waitForTimeout(100);
+const blankClickResponsive=await page.evaluate(()=>document.readyState==='complete'&&!!document.documentElement&&document.documentElement.isConnected);
+if(!blankClickResponsive)throw new Error('The page stopped responding after a blank-area click');
 let demoControl='not-applicable';const demoButtons=page.locator('button[data-demo-action]:visible');if(await demoButtons.count()){await demoButtons.first().click({timeout:5000});demoControl=(await page.locator('#verag-demo-toast').isVisible())?'passed':'failed';}
 let screenshot='';if(name!=='tablet'){const folder=path.join(root,'test-results','screenshots');fs.mkdirSync(folder,{recursive:true});screenshot=dir+'-'+name+'.png';await page.screenshot({path:path.join(folder,screenshot),fullPage:true});}
 const finalMetrics=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,bodyWidth:document.body.scrollWidth}));
-results.push({page:dir,viewport:name,...d,...finalMetrics,horizontalOverflow:finalMetrics.scrollWidth>finalMetrics.clientWidth||finalMetrics.bodyWidth>finalMetrics.clientWidth,brokenLocalLinks:broken,jsErrors:errors,mobileNavigation,sidebarCollapse,demoControl,screenshot});await page.close();}}
+results.push({page:dir,viewport:name,...d,...finalMetrics,horizontalOverflow:finalMetrics.scrollWidth>finalMetrics.clientWidth||finalMetrics.bodyWidth>finalMetrics.clientWidth,brokenLocalLinks:broken,jsErrors:errors,mobileNavigation,sidebarCollapse,blankClickResponsive,demoControl,screenshot});await page.close();}}
 
 // Exercise the sale-pricing flow against a deterministic desktop-bridge stub.
 const pricingPage=await browser.newPage({viewport:{width:1440,height:960}});const pricingErrors=[];pricingPage.on('pageerror',e=>pricingErrors.push(e.message));
@@ -91,6 +101,7 @@ await pricingPage.close();
 
 
 const barcodePage=await browser.newPage({viewport:{width:1440,height:960},acceptDownloads:true});
+const barcodeErrors=[];barcodePage.on('pageerror',e=>barcodeErrors.push(e.message));barcodePage.on('console',m=>{if(m.type()==='error')barcodeErrors.push(m.text())});
 await barcodePage.addInitScript(()=>{
  window.__printCalled=false;window.print=()=>{window.__printCalled=true};
  window.__catalogProducts=[
@@ -123,7 +134,19 @@ await barcodePage.addInitScript(()=>{
 await barcodePage.route(/^https?:/,route=>route.abort());
 await barcodePage.goto('file://'+path.join(root,'screens','products-inventory','ProductsAndInventory.html'),{waitUntil:'domcontentloaded'});
 await barcodePage.locator('#open-add-product-btn').click();
-await barcodePage.locator('input[placeholder="نام کالا"]').fill('کالای تازه');
+const productNameInput=barcodePage.locator('#tab-products input[placeholder="نام کالا"]');
+try{await productNameInput.waitFor({state:'visible',timeout:5000})}catch{
+ const debug=await barcodePage.evaluate(()=>({
+  readyState:document.readyState,
+  scripts:[...document.scripts].map(x=>x.src).filter(Boolean),
+  tabHidden:document.querySelector('#tab-products')?.hidden,
+  inputs:[...document.querySelectorAll('#tab-products input')].map(x=>({placeholder:x.placeholder,visible:!!(x.offsetWidth||x.offsetHeight||x.getClientRects().length)})),
+  api:!!window.pywebview?.api,
+  money:!!window.VeragMoney
+ }));
+ throw new Error('Product registration form did not become visible: '+JSON.stringify(debug)+'; JS errors: '+JSON.stringify(barcodeErrors));
+}
+await productNameInput.fill('کالای تازه');
 await barcodePage.locator('#tab-products select').first().selectOption('2');
 const axisKeys=barcodePage.locator('input[placeholder="نام ویژگی؛ مثال: رنگ"]');
 const axisValues=barcodePage.locator('input[placeholder="گزینه‌ها با ویرگول؛ مثال: مشکی، آبی، سفید"]');
@@ -139,7 +162,7 @@ if(await barcodePage.locator('#barcode-modal').isVisible())throw new Error('Barc
 if((await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('VRG-BC-'))throw new Error('Barcode value leaked into the product registration status');
 if(await barcodePage.locator('[data-tab-target="tab-barcodes"]').count()!==0)throw new Error('Separate barcode navigation should not be displayed');
 const newProductCard=barcodePage.locator('#tab-products article').filter({hasText:'کالای تازه'});
-if(await newProductCard.locator('button[aria-label^="نمایش بارکد"]').count()!==0)throw new Error('Barcode action should stay hidden until the product variants are opened');
+if(await newProductCard.locator('button[aria-label^="نمایش بارکد"]:visible').count()!==0)throw new Error('Barcode action should stay hidden until the product variants are opened');
 await newProductCard.getByRole('button',{name:'نمایش تنوع‌ها'}).click();
 const barcodeIcon=newProductCard.locator('button[aria-label^="نمایش بارکد کالای تازه"]');
 await barcodeIcon.first().waitFor({state:'visible'});
@@ -244,7 +267,7 @@ await historyPage.route(/^https?:/,route=>route.abort());
 await historyPage.goto('file://'+path.join(root,'screens','sales-history','SalesInvoicesAndReturns.html'),{waitUntil:'domcontentloaded'});
 await historyPage.locator('#tab-invoices tbody tr').first().waitFor({state:'visible'});
 if(await historyPage.locator('#tab-invoices tbody tr').count()!==1)throw new Error('Real sales history was not rendered');
-await historyPage.getByRole('button',{name:'جزئیات'}).click();
+await historyPage.getByRole('button',{name:'جزئیات',exact:true}).click();
 await historyPage.getByText('کالای ثبت‌شده').waitFor({state:'visible'});
 await historyPage.getByRole('button',{name:'ثبت مرجوعی این فاکتور'}).click();
 if(await historyPage.locator('#tab-returns').isHidden())throw new Error('Return tab did not open from the selected invoice');
@@ -335,4 +358,11 @@ if(!setupCalls.some(c=>c.name==='setting'&&c.payload.key==='business_occupation'
 await setupPage.close();
 
 
-await browser.close();fs.mkdirSync(path.join(root,'test-results'),{recursive:true});fs.writeFileSync(path.join(root,'test-results','uiux-smoke.json'),JSON.stringify(results,null,2));const failed=results.filter(r=>r.horizontalOverflow||r.brokenLocalLinks.length||r.jsErrors.length||r.dir!=='rtl'||r.lang!=='fa'||!r.localCssLoaded||r.mobileNavigation==='failed'||r.demoControl==='failed');console.log(JSON.stringify({tested:results.length,failed:failed.length,failures:failed},null,2));if(failed.length)process.exit(1);
+
+const entryPage=await browser.newPage();
+await entryPage.goto('file://'+path.join(root,'index.html'),{waitUntil:'domcontentloaded'});
+await entryPage.waitForURL(url=>url.toString().includes('/screens/dashboard/Dashboard.html'),{timeout:5000});
+if(!entryPage.url().endsWith('/screens/dashboard/Dashboard.html'))throw new Error('Desktop entry page did not reach the dashboard');
+await entryPage.close();
+
+await browser.close();fs.mkdirSync(path.join(root,'test-results'),{recursive:true});fs.writeFileSync(path.join(root,'test-results','uiux-smoke.json'),JSON.stringify(results,null,2));const failed=results.filter(r=>r.horizontalOverflow||r.brokenLocalLinks.length||r.jsErrors.length||r.dir!=='rtl'||r.lang!=='fa'||!r.localCssLoaded||r.mobileNavigation==='failed'||r.sidebarCollapse==='failed'||!r.blankClickResponsive||r.demoControl==='failed');console.log(JSON.stringify({tested:results.length,failed:failed.length,failures:failed},null,2));if(failed.length)process.exit(1);

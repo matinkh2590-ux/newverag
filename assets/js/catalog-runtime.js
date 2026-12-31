@@ -204,7 +204,7 @@
  const renderMovements=items=>{
   mList.replaceChildren();
   if(!items.length){mList.append(el('p','text-sm text-light-on-surface-variant','گردشی ثبت نشده است.'));return}
-  items.forEach(x=>{const sign=x.quantity_delta_micros>0?'+':'';mList.append(el('div','rounded border p-2 text-sm',x.product_name+' — '+x.variant_title+' | '+sign+quantity(x.quantity_delta_micros)+' | '+x.movement_type+' | '+String(x.occurred_at||'').slice(0,10)+(x.adjustment_reason?' | '+x.adjustment_reason:''))});
+  items.forEach(x=>{const sign=x.quantity_delta_micros>0?'+':'';mList.append(el('div','rounded border p-2 text-sm',x.product_name+' — '+x.variant_title+' | '+sign+quantity(x.quantity_delta_micros)+' | '+x.movement_type+' | '+String(x.occurred_at||'').slice(0,10)+(x.adjustment_reason?' | '+x.adjustment_reason:'')))});
  };
  const refresh=async()=>{
   const bridge=await ensureApi(),call=method=>Promise.resolve().then(()=>bridge[method]()).catch(error=>({ok:false,error:error.message||String(error)}));
