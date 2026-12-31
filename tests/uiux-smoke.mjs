@@ -162,7 +162,7 @@ if(await barcodePage.locator('#barcode-modal').isVisible())throw new Error('Barc
 if((await barcodePage.locator('#tab-products [role="status"]').textContent()).includes('VRG-BC-'))throw new Error('Barcode value leaked into the product registration status');
 if(await barcodePage.locator('[data-tab-target="tab-barcodes"]').count()!==0)throw new Error('Separate barcode navigation should not be displayed');
 const newProductCard=barcodePage.locator('#tab-products article').filter({hasText:'کالای تازه'});
-if(await newProductCard.locator('button[aria-label^="نمایش بارکد"]').count()!==0)throw new Error('Barcode action should stay hidden until the product variants are opened');
+if(await newProductCard.locator('button[aria-label^="نمایش بارکد"]:visible').count()!==0)throw new Error('Barcode action should stay hidden until the product variants are opened');
 await newProductCard.getByRole('button',{name:'نمایش تنوع‌ها'}).click();
 const barcodeIcon=newProductCard.locator('button[aria-label^="نمایش بارکد کالای تازه"]');
 await barcodeIcon.first().waitFor({state:'visible'});
