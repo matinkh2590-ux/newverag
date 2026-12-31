@@ -67,7 +67,6 @@
     const ext=item.symbology==='QR'?'png':'svg';const action=()=>downloadData(image.src,'verag-'+variantId+'-'+item.barcode+'.'+ext);
     label.append(el('div','text-[11px] font-mono text-center break-all',item.barcode));
     label.append(el('div','text-[11px] text-center',money(result.variant.sale_price_minor)));
-    const download=button('دانلود برچسب',true);download.className='barcode-modal-actions rounded border px-3 py-1 text-xs';download.onclick=action;label.append(download);
     barcodePreview.append(label);if(!firstDownload)firstDownload=action;
    }
    if(!result.items?.length)barcodeStatus.textContent='برای این تنوع بارکد فعالی ثبت نشده است.';
