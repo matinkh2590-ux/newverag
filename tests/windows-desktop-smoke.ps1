@@ -66,6 +66,13 @@ try {
         throw "Could not read the desktop window bounds"
     }
 
+    # Allow the WebView to finish rendering the dashboard before the first click.
+    Start-Sleep -Seconds 8
+    $process.Refresh()
+    if ($process.HasExited) {
+        throw "Desktop application exited while the dashboard was loading (code: $($process.ExitCode))"
+    }
+
     [void][VeragDesktopSmokeNative]::SetForegroundWindow($handle)
     $clickX = [Math]::Max($rect.Left + 20, $rect.Right - 24)
     $clickY = [Math]::Max($rect.Top + 60, $rect.Bottom - 24)
