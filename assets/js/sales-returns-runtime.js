@@ -53,7 +53,7 @@
    if(!result.items.length)detail.appendChild(el('p','text-sm text-light-on-surface-variant','اقلام قابل مرجوعی برای این فاکتور باقی نمانده است.'));
    result.items.forEach(item=>detail.appendChild(el('div','rounded border p-2 text-sm flex justify-between gap-3',item.product_name+' — '+item.variant_title+' | '+(item.quantity_micros/1000000)+' عدد | '+money(item.line_total_minor))));
    const returnButton=el('button','self-start rounded border border-light-error/50 text-light-error px-3 py-1.5 text-sm','ثبت مرجوعی این فاکتور');returnButton.type='button';
-   returnButton.onclick=()=>{document.querySelector('[data-tab-target="tab-returns"]')?.click();sale.value=String(document.id);sale.dispatchEvent(new Event('change',{bubbles:true}))};
+   returnButton.onclick=()=>{document.querySelector('.main-tab[data-tab-target="tab-returns"]')?.click();sale.value=String(document.id);sale.dispatchEvent(new Event('change',{bubbles:true}))};
    detail.appendChild(returnButton);
   }catch(error){loading.textContent=error.message||'دریافت جزئیات فاکتور ناموفق بود';loading.className='text-sm text-light-error'}
  };
