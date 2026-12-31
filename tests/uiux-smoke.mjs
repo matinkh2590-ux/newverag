@@ -134,7 +134,19 @@ await barcodePage.addInitScript(()=>{
 await barcodePage.route(/^https?:/,route=>route.abort());
 await barcodePage.goto('file://'+path.join(root,'screens','products-inventory','ProductsAndInventory.html'),{waitUntil:'domcontentloaded'});
 await barcodePage.locator('#open-add-product-btn').click();
-await barcodePage.locator('input[placeholder="نام کالا"]').fill('کالای تازه');
+const productNameInput=barcodePage.locator('#tab-products input[placeholder="نام کالا"]');
+try{await productNameInput.waitFor({state:'visible',timeout:5000})}catch{
+ const debug=await barcodePage.evaluate(()=>({
+  readyState:document.readyState,
+  scripts:[...document.scripts].map(x=>x.src).filter(Boolean),
+  tabHidden:document.querySelector('#tab-products')?.hidden,
+  inputs:[...document.querySelectorAll('#tab-products input')].map(x=>({placeholder:x.placeholder,visible:!!(x.offsetWidth||x.offsetHeight||x.getClientRects().length)})),
+  api:!!window.pywebview?.api,
+  money:!!window.VeragMoney
+ }));
+ throw new Error('Product registration form did not become visible: '+JSON.stringify(debug)+'; JS errors: '+JSON.stringify(barcodeErrors));
+}
+await productNameInput.fill('کالای تازه');
 await barcodePage.locator('#tab-products select').first().selectOption('2');
 const axisKeys=barcodePage.locator('input[placeholder="نام ویژگی؛ مثال: رنگ"]');
 const axisValues=barcodePage.locator('input[placeholder="گزینه‌ها با ویرگول؛ مثال: مشکی، آبی، سفید"]');
