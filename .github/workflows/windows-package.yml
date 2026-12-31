@@ -34,6 +34,13 @@ jobs:
         run: npm run build:assets
       - name: Install Playwright Chromium
         run: npx playwright install chromium
+      - name: Check JavaScript syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path assets/js -Filter *.js -Recurse | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($_.FullName)" }
+          }
       - name: Run desktop UI smoke tests
         run: npm run test:uiux
       - uses: actions/setup-python@v5
@@ -45,13 +52,6 @@ jobs:
         run: python -m compileall -q app tests
       - name: Run backend regression tests
         run: python -m pytest -q
-      - name: Check JavaScript syntax
-        shell: pwsh
-        run: |
-          Get-ChildItem -Path assets/js -Filter *.js -Recurse | ForEach-Object {
-            node --check $_.FullName
-            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($_.FullName)" }
-          }
       - name: Build Windows desktop application
         run: pyinstaller --noconfirm --clean VeragBusiness.spec
       - name: Verify packaged application files
