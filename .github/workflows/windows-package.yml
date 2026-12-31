@@ -98,6 +98,18 @@ jobs:
           Start-Process -FilePath (Join-Path $installDir "unins000.exe") -ArgumentList @("/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait
           if (Test-Path $exe) { throw "Uninstaller left the executable behind" }
           if (Test-Path (Join-Path $installDir "_internal")) { throw "Uninstaller left application files behind" }
+      - name: Emit desktop runtime diagnostics
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA "VeragBusiness/logs/verag.log"
+          if (Test-Path $log) {
+            Write-Host "Verag Business runtime log:"
+            Get-Content $log -Tail 120
+          } else {
+            Write-Host "No Verag Business runtime log was created."
+          }
+
       - uses: actions/upload-artifact@v4
         with:
           name: verag-business-windows-installer
