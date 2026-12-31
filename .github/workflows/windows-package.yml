@@ -63,6 +63,7 @@ jobs:
           if (!(Test-Path "dist/VeragBusiness/_internal/stitch_verag_business_desktop_ui_ux/brand_full_78dbe5.png/screen.png")) { throw "Original VERAG brand artwork missing from package" }
           if (!(Test-Path "dist/VeragBusiness/_internal/app/infrastructure/database/migrations/0002_business_core.sql")) { throw "Business database migration missing from package" }
           if (!(Test-Path "dist/VeragBusiness/_internal/app/infrastructure/database/migrations/0007_repair_business_profile_and_variant_codes.sql")) { throw "Database repair migration missing from package" }
+          if (!(Test-Path "dist/VeragBusiness/_internal/app/infrastructure/database/migrations/0008_dashboard_query_indexes.sql")) { throw "Dashboard query indexes migration missing from package" }
           if (!(Test-Path "dist/VeragBusiness/_internal/screens/new-sale/NewSaleAndBarcode.html")) { throw "Sales UI missing" }
           if (!(Test-Path "dist/VeragBusiness/_internal/assets/js/sales-runtime.js")) { throw "Sales runtime missing" }
       - name: Install Inno Setup
