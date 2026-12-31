@@ -90,9 +90,12 @@ def main() -> None:
         raise
     finally:
         if api is not None:
-            result = api.stop_mobile_scan_session()
-            if not result.get("ok"):
-                logger.error("Could not stop the mobile scanner cleanly: %s", result.get("error"))
+            try:
+                result = api.stop_mobile_scan_session()
+                if not result.get("ok"):
+                    logger.error("Could not stop the mobile scanner cleanly: %s", result.get("error"))
+            except Exception:
+                logger.exception("Unexpected error while stopping the mobile scanner")
 
 
 if __name__ == "__main__":
