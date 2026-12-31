@@ -73,9 +73,19 @@ try {
         throw "Desktop application exited while the dashboard was loading (code: $($process.ExitCode))"
     }
 
-    [void][VeragDesktopSmokeNative]::SetForegroundWindow($handle)
+    $preResult = [UIntPtr]::Zero
+    $preResponse = [VeragDesktopSmokeNative]::SendMessageTimeout(
+        $handle, 0x0000, [UIntPtr]::Zero, [IntPtr]::Zero, 0x0002, 3000, [ref]$preResult
+    )
+    if ($preResponse -eq [IntPtr]::Zero) {
+        throw "Desktop window was not responsive before the first click"
+    }
+
+    $foreground = [VeragDesktopSmokeNative]::SetForegroundWindow($handle)
+    Write-Host "Desktop HWND=$handle foreground=$foreground"
     $clickX = [Math]::Max($rect.Left + 20, $rect.Right - 24)
     $clickY = [Math]::Max($rect.Top + 60, $rect.Bottom - 24)
+    Write-Host "Sending blank-area click at ($clickX,$clickY) within window bounds ($($rect.Left),$($rect.Top),$($rect.Right),$($rect.Bottom))"
     [void][VeragDesktopSmokeNative]::SetCursorPos($clickX, $clickY)
     [VeragDesktopSmokeNative]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
     [VeragDesktopSmokeNative]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
