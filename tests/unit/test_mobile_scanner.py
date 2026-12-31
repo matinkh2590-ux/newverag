@@ -1,5 +1,4 @@
 import json
-from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import ssl
 
@@ -10,7 +9,7 @@ from app.infrastructure.desktop_api import DesktopApi
 _TEST_TLS_CONTEXT = ssl._create_unverified_context()
 
 
-def test_mobile_scanner_session_serves_page_and_accepts_one_barcode():
+def test_mobile_scanner_session_serves_page_and_accepts_multiple_barcodes():
     scanner = MobileScannerServer(host="127.0.0.1", advertised_host="127.0.0.1")
     try:
         session = scanner.start_session(ttl_seconds=60)
@@ -34,12 +33,22 @@ def test_mobile_scanner_session_serves_page_and_accepts_one_barcode():
         assert scanner.poll(session["token"]) == {
             "status": "received", "barcode": "626010420019"
         }
+        assert scanner.poll(session["token"])["status"] == "pending"
+
+        second_request = Request(
+            session["url"].replace("/scan/", "/api/scan/"),
+            data=json.dumps({"barcode": "626010420020"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(second_request, timeout=3, context=_TEST_TLS_CONTEXT) as response:
+            assert response.status == 200
+        assert scanner.poll(session["token"]) == {
+            "status": "received", "barcode": "626010420020"
+        }
+
+        scanner.stop()
         assert scanner.poll(session["token"])["status"] == "invalid"
-        try:
-            with urlopen(request, timeout=3, context=_TEST_TLS_CONTEXT):
-                raise AssertionError("one-use token must reject a second submission")
-        except HTTPError as exc:
-            assert exc.code == 410
     finally:
         scanner.stop()
 
