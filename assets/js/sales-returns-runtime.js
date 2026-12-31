@@ -42,18 +42,18 @@
    action.appendChild(open);tr.appendChild(action);invoiceBody.appendChild(tr);
   });
  };
- const showInvoiceDetails=async document=>{
+ const showInvoiceDetails=async invoice=>{
   if(!detail)return;
-  detail.replaceChildren(el('h2','font-headline text-headline-sm','فاکتور '+document.document_number),el('p','text-sm text-light-on-surface-variant','تاریخ: '+document.document_date+' | مشتری: '+(document.customer_name||'مشتری گذری')),el('p','text-sm','مبلغ کل: '+money(document.total_minor)));
+  detail.replaceChildren(el('h2','font-headline text-headline-sm','فاکتور '+invoice.document_number),el('p','text-sm text-light-on-surface-variant','تاریخ: '+invoice.document_date+' | مشتری: '+(invoice.customer_name||'مشتری گذری')),el('p','text-sm','مبلغ کل: '+money(invoice.total_minor)));
   const loading=el('p','text-sm text-light-on-surface-variant','در حال دریافت اقلام فاکتور…');detail.appendChild(loading);
   try{
-   const result=await api.get_sales_returnable_lines(document.id);
+   const result=await api.get_sales_returnable_lines(invoice.id);
    if(!result.ok)throw Error(result.error||'دریافت جزئیات فاکتور ناموفق بود');
    loading.remove();
    if(!result.items.length)detail.appendChild(el('p','text-sm text-light-on-surface-variant','اقلام قابل مرجوعی برای این فاکتور باقی نمانده است.'));
    result.items.forEach(item=>detail.appendChild(el('div','rounded border p-2 text-sm flex justify-between gap-3',item.product_name+' — '+item.variant_title+' | '+(item.quantity_micros/1000000)+' عدد | '+money(item.line_total_minor))));
    const returnButton=el('button','self-start rounded border border-light-error/50 text-light-error px-3 py-1.5 text-sm','ثبت مرجوعی این فاکتور');returnButton.type='button';
-   returnButton.onclick=()=>{document.querySelector('.main-tab[data-tab-target="tab-returns"]')?.click();sale.value=String(document.id);sale.dispatchEvent(new Event('change',{bubbles:true}))};
+   returnButton.onclick=()=>{window.document.querySelector('.main-tab[data-tab-target="tab-returns"]')?.click();sale.value=String(invoice.id);sale.dispatchEvent(new Event('change',{bubbles:true}))};
    detail.appendChild(returnButton);
   }catch(error){loading.textContent=error.message||'دریافت جزئیات فاکتور ناموفق بود';loading.className='text-sm text-light-error'}
  };
