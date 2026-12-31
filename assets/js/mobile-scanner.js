@@ -6,7 +6,8 @@ const status = document.getElementById('status');
 const codeView = document.getElementById('code');
 const token = root?.dataset.token;
 const reader = new BrowserMultiFormatReader();
-const lastSent = new Map();
+let lastCode = '';
+let lastResultAt = 0;
 let controls = null;
 let active = false;
 
@@ -17,12 +18,17 @@ if (root && video && status && token) {
     try {
       setStatus('در حال فعال‌سازی دوربین… در صورت درخواست، اجازه دسترسی بدهید.');
       controls = await reader.decodeFromVideoDevice(undefined, video, async result => {
-        if (!result || !active) return;
+        if (!active) return;
+        const now = Date.now();
+        if (!result) {
+          if (now - lastResultAt > 700) lastCode = '';
+          return;
+        }
         const barcode = result.getText()?.trim();
         if (!barcode || barcode.length > 128) return;
-        const now = Date.now();
-        if (now - (lastSent.get(barcode) || 0) < 1400) return;
-        lastSent.set(barcode, now);
+        lastResultAt = now;
+        if (barcode === lastCode) return;
+        lastCode = barcode;
         try {
           const response = await fetch('/api/scan/' + encodeURIComponent(token), {
             method: 'POST',
