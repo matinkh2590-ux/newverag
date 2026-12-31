@@ -267,7 +267,7 @@ await historyPage.route(/^https?:/,route=>route.abort());
 await historyPage.goto('file://'+path.join(root,'screens','sales-history','SalesInvoicesAndReturns.html'),{waitUntil:'domcontentloaded'});
 await historyPage.locator('#tab-invoices tbody tr').first().waitFor({state:'visible'});
 if(await historyPage.locator('#tab-invoices tbody tr').count()!==1)throw new Error('Real sales history was not rendered');
-await historyPage.getByRole('button',{name:'جزئیات'}).click();
+await historyPage.getByRole('button',{name:'جزئیات',exact:true}).click();
 await historyPage.getByText('کالای ثبت‌شده').waitFor({state:'visible'});
 await historyPage.getByRole('button',{name:'ثبت مرجوعی این فاکتور'}).click();
 if(await historyPage.locator('#tab-returns').isHidden())throw new Error('Return tab did not open from the selected invoice');
