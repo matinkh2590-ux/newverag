@@ -67,7 +67,6 @@
     const ext=item.symbology==='QR'?'png':'svg';const action=()=>downloadData(image.src,'verag-'+variantId+'-'+item.barcode+'.'+ext);
     label.append(el('div','text-[11px] font-mono text-center break-all',item.barcode));
     label.append(el('div','text-[11px] text-center',money(result.variant.sale_price_minor)));
-    const download=button('دانلود برچسب',true);download.className='barcode-modal-actions rounded border px-3 py-1 text-xs';download.onclick=action;label.append(download);
     barcodePreview.append(label);if(!firstDownload)firstDownload=action;
    }
    if(!result.items?.length)barcodeStatus.textContent='برای این تنوع بارکد فعالی ثبت نشده است.';
@@ -155,21 +154,17 @@
   const groups=productGroups().filter(p=>!term||[p.product_name,p.sku,p.category_name,p.parent_category_name].join(' ').toLocaleLowerCase().includes(term));
   if(!groups.length){productList.append(el('p','text-sm text-light-on-surface-variant','هنوز کالایی ثبت نشده یا موردی مطابق جستجو پیدا نشد.'));return}
   const roots=categories.filter(c=>!c.parent_id),rendered=new Set();
-  const renderGroup=(label,items)=>{
-   if(!items.length)return;
-   const section=el('section','rounded-md border border-light-outline-variant/50 p-3 flex flex-col gap-2');
-   const title=button(label+' · '+items.length+' کالا',true);title.className='w-full text-right rounded border px-3 py-2 font-semibold';
-   const body=el('div','flex flex-col gap-2');title.onclick=()=>{body.hidden=!body.hidden};section.append(title,body);
+  const renderProducts=(container,items)=>{
    items.forEach(product=>{
     rendered.add(product.product_id);
     const total=product.variants.reduce((sum,v)=>sum+Number(v.quantity_micros||0),0);
     const card=el('article','rounded border p-3 flex flex-col gap-2');
     const top=el('div','flex flex-wrap items-center justify-between gap-2'),info=el('div','flex-1 min-w-0');
-    info.append(el('div','font-semibold',product.product_name),el('div','text-xs text-light-on-surface-variant',product.variants.length+' تنوع · موجودی کل '+quantity(total)+' · '+categoryPath(product.category_id)));
-    const actions=el('div','flex flex-wrap gap-2'),details=button('نمایش تنوع‌ها',true),add=button('افزودن تنوع',true);
+    info.append(el('div','font-semibold',product.product_name),el('div','text-xs text-light-on-surface-variant',product.variants.length+' تنوع · موجودی کل '+quantity(total)));
+    const actions=el('div','flex flex-wrap gap-2'),details=button('مشاهده تنوع‌ها',true),add=button('افزودن تنوع',true);
     actions.append(details,add);top.append(info,actions);card.append(top);
     const variantsBox=el('div','flex flex-col gap-1 border-t pt-2');variantsBox.hidden=true;
-    details.onclick=()=>{variantsBox.hidden=!variantsBox.hidden;details.textContent=variantsBox.hidden?'نمایش تنوع‌ها':'بستن تنوع‌ها'};
+    details.onclick=()=>{variantsBox.hidden=!variantsBox.hidden;details.textContent=variantsBox.hidden?'مشاهده تنوع‌ها':'بستن تنوع‌ها'};
     add.onclick=()=>startAddVariant(product);
     product.variants.forEach(variant=>{
      const row=el('div','flex flex-wrap items-center gap-2 rounded bg-light-surface-container-low dark:bg-dark-surface-container-high px-3 py-2');
@@ -179,19 +174,46 @@
      const barcode=button('');barcode.className='p-1.5 rounded text-light-primary hover:bg-light-surface-container-low';barcode.title='نمایش بارکد این تنوع';barcode.setAttribute('aria-label','نمایش بارکد '+product.product_name+' '+variant.variant_title);barcode.append(el('span','material-symbols-outlined text-lg','barcode'));barcode.onclick=()=>openBarcode(variant.variant_id);row.append(barcode);
      variantsBox.append(row);
     });
-    card.append(variantsBox);body.append(card);
+    card.append(variantsBox);container.append(card);
    });
-   productList.append(section);
   };
   roots.forEach(root=>{
+   const rootItems=groups.filter(p=>Number(p.category_id)===Number(root.id));
    const children=categories.filter(c=>Number(c.parent_id)===Number(root.id));
+   const rootSection=el('section','rounded-md border border-light-outline-variant/50 p-3 flex flex-col gap-2');
+   const rootButton=button(root.name+' · '+children.length+' زیر‌دسته',true);
+   rootButton.className='w-full text-right rounded border px-3 py-2 font-semibold';
+   const rootBody=el('div','flex flex-col gap-2');rootBody.hidden=true;
+   rootButton.onclick=()=>{rootBody.hidden=!rootBody.hidden};
+   rootSection.append(rootButton,rootBody);
    if(children.length){
-    children.forEach(child=>renderGroup(root.name+' / '+child.name,groups.filter(p=>Number(p.category_id)===Number(child.id))));
-    renderGroup(root.name+' / سایر کالاها',groups.filter(p=>Number(p.category_id)===Number(root.id)));
-   }else renderGroup(root.name,groups.filter(p=>Number(p.category_id)===Number(root.id)));
+    children.forEach(child=>{
+     const childItems=groups.filter(p=>Number(p.category_id)===Number(child.id));
+     const childSection=el('section','rounded border p-2 flex flex-col gap-2');
+     const childButton=button(child.name+' · '+childItems.length+' کالا',true);
+     childButton.className='w-full text-right rounded border px-3 py-2';
+     const childBody=el('div','flex flex-col gap-2');childBody.hidden=true;
+     childButton.onclick=()=>{childBody.hidden=!childBody.hidden};
+     childSection.append(childButton,childBody);renderProducts(childBody,childItems);rootBody.append(childSection);
+    });
+    if(rootItems.length){
+     const other=el('section','rounded border p-2 flex flex-col gap-2');
+     const otherButton=button('سایر کالاهای '+root.name+' · '+rootItems.length,true);
+     const otherBody=el('div','flex flex-col gap-2');otherBody.hidden=true;
+     otherButton.className='w-full text-right rounded border px-3 py-2';
+     otherButton.onclick=()=>{otherBody.hidden=!otherBody.hidden};
+     other.append(otherButton,otherBody);renderProducts(otherBody,rootItems);rootBody.append(other);
+    }
+   }else renderProducts(rootBody,rootItems);
+   productList.append(rootSection);
   });
   const uncategorized=groups.filter(p=>!p.category_id||!categories.some(c=>Number(c.id)===Number(p.category_id))||!rendered.has(p.product_id));
-  if(uncategorized.length)renderGroup('بدون دسته‌بندی / سایر',uncategorized);
+  if(uncategorized.length){
+   const section=el('section','rounded-md border border-light-outline-variant/50 p-3 flex flex-col gap-2');
+   const title=button('بدون دسته‌بندی / سایر · '+uncategorized.length+' کالا',true);
+   const body=el('div','flex flex-col gap-2');body.hidden=true;title.className='w-full text-right rounded border px-3 py-2 font-semibold';title.onclick=()=>{body.hidden=!body.hidden};
+   section.append(title,body);renderProducts(body,uncategorized);productList.append(section);
+  }
  };
  const renderCategories=()=>{
   cList.replaceChildren();
