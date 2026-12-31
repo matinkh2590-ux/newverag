@@ -86,6 +86,10 @@ jobs:
           if (!(Test-Path $exe)) { throw "Installed executable missing from default per-user install path: $installDir" }
           if (!(Test-Path (Join-Path $installDir "_internal/index.html"))) { throw "Installed application UI missing" }
 
+          # Seed a test-only business profile so the installed app opens the
+          # dashboard rather than first-run onboarding during this smoke test.
+          python -c "from app.infrastructure.desktop_api import DesktopApi; result=DesktopApi().save_business_profile({'business_name':'Verag CI Smoke','currency_code':'IRR'}); assert result.get('ok'), result"
+
           # Launch the installed desktop app, click an empty area, and
           # verify that its native window remains responsive.
           & powershell -NoProfile -ExecutionPolicy Bypass -File "tests/windows-desktop-smoke.ps1" -ExecutablePath $exe
