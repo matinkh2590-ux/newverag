@@ -85,3 +85,51 @@ def test_inventory_adjustment_api_updates_stock_summary_and_movement_history(tmp
     assert movements["ok"] is True
     assert len(movements["items"]) == 2
     assert movements["items"][0]["adjustment_reason"] == "اصلاح شمارش"
+
+
+
+def test_catalog_api_creates_hierarchical_categories_and_multiple_variants(tmp_path):
+    api = DesktopApi(tmp_path / "variant-workflow.sqlite3")
+    main = api.create_product_category({"name": "پوشاک"})
+    assert main["ok"] is True
+    sub = api.create_product_category({"name": "تیشرت", "parent_id": main["category_id"]})
+    assert sub["ok"] is True
+    too_deep = api.create_product_category({"name": "تیشرت مردانه", "parent_id": sub["category_id"]})
+    assert too_deep["ok"] is False
+    assert "two levels" in too_deep["error"]
+
+    parent_as_product_category = api.create_product_with_variants({
+        "name": "کالای نامعتبر",
+        "category_id": main["category_id"],
+        "variants": [{"title": "اصلی", "attributes": {}}],
+    })
+    assert parent_as_product_category["ok"] is False
+    assert "subcategory" in parent_as_product_category["error"]
+
+    created = api.create_product_with_variants({
+        "name": "تیشرت بیسیک",
+        "sku": "TSHIRT-001",
+        "category_id": sub["category_id"],
+        "variants": [
+            {"title": "مشکی / L", "attributes": {"رنگ": "مشکی", "سایز": "L"},
+             "initial_quantity_micros": 4_000_000, "purchase_price_minor": 100_000,
+             "sale_price_minor": 150_000},
+            {"title": "مشکی / XL", "attributes": {"رنگ": "مشکی", "سایز": "XL"},
+             "initial_quantity_micros": 4_000_000, "purchase_price_minor": 100_000,
+             "sale_price_minor": 150_000},
+        ],
+    })
+    assert created["ok"] is True
+    assert len(created["variant_ids"]) == 2
+    products = api.get_products()
+    rows = [item for item in products["items"] if item["product_id"] == created["product_id"]]
+    assert len(rows) == 2
+    assert all(item["category_name"] == "تیشرت" for item in rows)
+    assert all(item["parent_category_name"] == "پوشاک" for item in rows)
+    assert sum(item["quantity_micros"] for item in rows) == 8_000_000
+    for variant_id in created["variant_ids"]:
+        barcode = api.get_variant_barcodes(variant_id)
+        assert barcode["ok"] is True
+        assert barcode["variant"]["variant_id"] == variant_id
+        assert len(barcode["items"]) == 1
+        assert api.get_variant_by_barcode(barcode["items"][0]["barcode"])["item"]["variant_id"] == variant_id

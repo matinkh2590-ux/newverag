@@ -1,7 +1,7 @@
 name: Stage 3 Windows desktop package
 on:
   push:
-    branches: [stage3-hardening]
+    branches: [stage3-hardening, feature/catalog-variants-hierarchy-2026-12-29]
     paths:
       - "app/**"
       - "assets/**"

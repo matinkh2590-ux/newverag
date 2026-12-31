@@ -2,16 +2,24 @@ from __future__ import annotations
 
 import base64
 import io
+import ipaddress
 import json
+import os
 import secrets
 import socket
+import ssl
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
 import qrcode
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 
 class MobileScannerError(RuntimeError):
@@ -29,8 +37,7 @@ class MobileScannerServer:
         self.lock = threading.Lock()
         self.token: str | None = None
         self.expires_at = 0.0
-        self.result: str | None = None
-        self.used = False
+        self.results: list[str] = []
 
     @staticmethod
     def _local_ip() -> str:
@@ -60,7 +67,7 @@ class MobileScannerServer:
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Referrer-Policy", "no-referrer")
-                self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+                self.send_header("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
                 self.send_header("Cross-Origin-Resource-Policy", "same-origin")
                 self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
                 self.end_headers()
@@ -105,13 +112,12 @@ class MobileScannerServer:
                 # Browser requests must be same-origin; reject cross-site submissions.
                 origin = self.headers.get("Origin")
                 host = self.headers.get("Host", "")
-                if not host or (origin and origin != f"http://{host}"):
+                if not host or (origin and origin != f"https://{host}"):
                     self._send(403, "application/json; charset=utf-8", b'{"ok":false,"error":"origin_rejected"}')
                     return
                 with owner.lock:
                     valid = (
                         owner.token is not None
-                        and not owner.used
                         and time.time() < owner.expires_at
                         and secrets.compare_digest(supplied, owner.token)
                     )
@@ -135,11 +141,14 @@ class MobileScannerServer:
                     self._send(400, "application/json; charset=utf-8", b'{"ok":false,"error":"invalid_payload"}')
                     return
                 with owner.lock:
-                    if owner.used or owner.token != supplied or time.time() >= owner.expires_at:
+                    if owner.token != supplied or time.time() >= owner.expires_at:
                         self._send(410, "application/json; charset=utf-8", b'{"ok":false,"error":"session_expired"}')
                         return
-                    owner.result = code
-                    owner.used = True
+                    if len(owner.results) < 100:
+                        owner.results.append(code)
+                    else:
+                        self._send(429, "application/json; charset=utf-8", b'{"ok":false,"error":"scan_queue_full"}')
+                        return
                 self._send(200, "application/json; charset=utf-8", b'{"ok":true}')
 
         return Handler
@@ -150,14 +159,58 @@ class MobileScannerServer:
         if not page_path.is_file():
             raise MobileScannerError("صفحه اسکن موبایل در دسترس نیست.")
         html = page_path.read_text(encoding="utf-8")
-        html = html.replace(
-            '<main class="flex-1 flex flex-col items-center justify-center gap-gutter-lg my-gutter-lg">',
-            f'<main data-token="{token}" class="flex-1 flex flex-col items-center justify-center gap-gutter-lg my-gutter-lg">',
-            1,
-        )
+        html = html.replace('data-token=""', f'data-token="{token}"', 1)
         html = html.replace('href="../../assets/css/app.css"', 'href="/assets/css/app.css"')
         html = html.replace('src="../../assets/js/mobile-scanner.bundle.js"', 'src="/mobile-scanner.bundle.js"')
         return html
+
+    @staticmethod
+    def _certificate_files(address: str) -> tuple[Path, Path]:
+        if os.name == "nt":
+            root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+            folder = root / "VeragBusiness" / "mobile-scanner-certificate"
+        else:
+            folder = Path.home() / ".local" / "share" / "verag-business" / "mobile-scanner-certificate"
+        safe_address = address.replace(":", "_").replace("%", "_")
+        return folder / f"{safe_address}.pem", folder / f"{safe_address}-key.pem"
+
+    @classmethod
+    def _ensure_certificate(cls, address: str) -> tuple[Path, Path]:
+        cert_path, key_path = cls._certificate_files(address)
+        try:
+            certificate = x509.load_pem_x509_certificate(cert_path.read_bytes())
+            san = certificate.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+            if key_path.is_file() and ipaddress.ip_address(address) in san.get_values_for_type(x509.IPAddress):
+                return cert_path, key_path
+        except (OSError, ValueError, x509.ExtensionNotFound):
+            pass
+        cert_path.parent.mkdir(parents=True, exist_ok=True)
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        now = datetime.now(timezone.utc)
+        subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Verag Business Local Scanner")])
+        certificate = (
+            x509.CertificateBuilder()
+            .subject_name(subject).issuer_name(subject)
+            .public_key(private_key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(now - timedelta(minutes=5))
+            .not_valid_after(now + timedelta(days=365))
+            .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address(address))]), critical=False)
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+            .sign(private_key, hashes.SHA256())
+        )
+        key_path.write_bytes(private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        ))
+        cert_path.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+        try:
+            key_path.chmod(0o600)
+        except OSError:
+            pass
+        return cert_path, key_path
 
     def start_session(self, ttl_seconds: int = 180) -> dict[str, str | int]:
         if not 30 <= ttl_seconds <= 600:
@@ -166,7 +219,12 @@ class MobileScannerServer:
         # Bind only to the active LAN interface, never every network interface.
         bind_host = address if self.host == "0.0.0.0" else self.host
         if self.server is None:
+            cert_path, key_path = self._ensure_certificate(address)
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            context.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
             self.server = ThreadingHTTPServer((bind_host, 0), self._make_handler())
+            self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
             self.server.daemon_threads = True
             self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.thread.start()
@@ -174,9 +232,8 @@ class MobileScannerServer:
         with self.lock:
             self.token = token
             self.expires_at = time.time() + ttl_seconds
-            self.result = None
-            self.used = False
-        url = f"http://{address}:{self.server.server_port}/scan/{token}"
+            self.results.clear()
+        url = f"https://{address}:{self.server.server_port}/scan/{token}"
         qr = qrcode.make(url)
         stream = io.BytesIO()
         qr.save(stream, format="PNG")
@@ -189,13 +246,10 @@ class MobileScannerServer:
                 return {"status": "invalid"}
             if time.time() >= self.expires_at:
                 self.token = None
-                self.result = None
+                self.results.clear()
                 return {"status": "expired"}
-            if self.result is not None:
-                code = self.result
-                self.token = None
-                self.result = None
-                return {"status": "received", "barcode": code}
+            if self.results:
+                return {"status": "received", "barcode": self.results.pop(0)}
             return {"status": "pending"}
 
     def stop(self) -> None:
@@ -206,5 +260,4 @@ class MobileScannerServer:
             self.thread = None
         with self.lock:
             self.token = None
-            self.result = None
-            self.used = True
+            self.results.clear()

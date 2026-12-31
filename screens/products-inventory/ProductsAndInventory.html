@@ -54,8 +54,6 @@
           <div class="mt-gutter-xs pr-7 flex flex-col gap-0.5">
             <button type="button" data-tab-target="tab-products" class="subnav-btn text-right px-gutter-md py-1.5 rounded bg-sidebar-hover text-brand-cyan font-label text-label-md" data-design-text-token="label-md">فهرست کالاها و خدمات</button>
             <button type="button" data-tab-target="tab-categories" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">دسته‌بندی‌ها</button>
-            <button type="button" data-tab-target="tab-variants" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">تنوع کالاها (رنگ و سایز)</button>
-            <button type="button" data-tab-target="tab-barcodes" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">مدیریت بارکد</button>
             <button type="button" data-tab-target="tab-warehouses" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">انبارها</button>
             <button type="button" data-tab-target="tab-movements" class="subnav-btn text-right px-gutter-md py-1.5 rounded text-on-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-hover font-body text-body-sm" data-design-text-token="body-sm">گردش و اصلاح موجودی</button>
           </div>
@@ -110,13 +108,9 @@
         <div class="flex flex-wrap items-center justify-between gap-gutter-md">
           <div>
             <nav aria-label="مسیر" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1" data-design-text-token="body-sm">کالا و موجودی / مدیریت جامع</nav>
-            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">کالاها، تنوع‌ها، بارکد و انبار</h1>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">کالاها، دسته‌بندی‌ها و موجودی</h1>
           </div>
           <div class="flex flex-wrap items-center gap-gutter-sm">
-            <button id="open-barcode-print-btn" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:border-light-primary">
-              <span class="material-symbols-outlined text-[18px]">print</span>
-              <span data-design-text-token="label-lg">پیش‌نمایش و چاپ بارکد</span>
-            </button>
             <button id="open-adjust-btn" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:border-light-primary">
               <span class="material-symbols-outlined text-[18px]">tune</span>
               <span data-design-text-token="label-lg">اصلاح موجودی</span>
@@ -131,8 +125,6 @@
         <!-- تب‌های داخلی ماژول کالا و موجودی -->
         <div class="flex flex-wrap items-center gap-gutter-xs border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 pb-gutter-sm">
           <button type="button" data-tab-target="tab-products" class="tab-pill px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">فهرست کالاها و خدمات</button>
-          <button type="button" data-tab-target="tab-variants" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">تنوع کالاها (رنگ و سایز)</button>
-          <button type="button" data-tab-target="tab-barcodes" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">مدیریت بارکد</button>
           <button type="button" data-tab-target="tab-categories" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">دسته‌بندی‌ها</button>
           <button type="button" data-tab-target="tab-warehouses" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">انبارها</button>
           <button type="button" data-tab-target="tab-movements" class="tab-pill px-gutter-md py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md" data-design-text-token="label-md">گردش موجودی</button>
@@ -145,7 +137,7 @@
             <div class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-[260px]">
               <label class="relative flex items-center flex-1 max-w-md">
                 <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute right-3 pointer-events-none">search</span>
-                <input id="product-search" type="search" placeholder="جستجو بر اساس نام کالا، کد SKU یا بارکد..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container pr-10 pl-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline">
+                <input id="product-search" type="search" placeholder="جستجو بر اساس نام کالا یا کد SKU..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container pr-10 pl-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline">
               </label>
               <select class="rounded border border-light-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                 <option>همه دسته‌بندی‌ها</option>
