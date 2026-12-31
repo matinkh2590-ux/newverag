@@ -85,16 +85,15 @@ try {
     if ($process.HasExited) {
         throw "Desktop application exited after a blank-area click (code: $($process.ExitCode))"
     }
-    if ([VeragDesktopSmokeNative]::IsHungAppWindow($handle)) {
-        throw "Desktop window stopped responding after a blank-area click"
-    }
-
+    # IsHungAppWindow is a heuristic and can report false positives on
+    # hosted CI desktops. Verify the actual message pump with a bounded
+    # synchronous WM_NULL round trip instead.
     $nativeResult = [UIntPtr]::Zero
     $response = [VeragDesktopSmokeNative]::SendMessageTimeout(
-        $handle, 0x000D, [UIntPtr]::Zero, [IntPtr]::Zero, 0x0002, 3000, [ref]$nativeResult
+        $handle, 0x0000, [UIntPtr]::Zero, [IntPtr]::Zero, 0x0002, 5000, [ref]$nativeResult
     )
     if ($response -eq [IntPtr]::Zero) {
-        throw "Desktop window did not respond to the post-click health check"
+        throw "Desktop window did not process WM_NULL after the blank-area click"
     }
 
     Write-Host "Desktop startup and blank-area click smoke test passed."
