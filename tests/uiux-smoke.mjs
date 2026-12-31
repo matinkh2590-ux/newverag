@@ -340,4 +340,11 @@ if(!setupCalls.some(c=>c.name==='setting'&&c.payload.key==='business_occupation'
 await setupPage.close();
 
 
+
+const entryPage=await browser.newPage();
+await entryPage.goto('file://'+path.join(root,'index.html'),{waitUntil:'domcontentloaded'});
+await entryPage.waitForURL(/screens\\/dashboard\\/Dashboard\\.html$/,{timeout:5000});
+if(!entryPage.url().endsWith('/screens/dashboard/Dashboard.html'))throw new Error('Desktop entry page did not reach the dashboard');
+await entryPage.close();
+
 await browser.close();fs.mkdirSync(path.join(root,'test-results'),{recursive:true});fs.writeFileSync(path.join(root,'test-results','uiux-smoke.json'),JSON.stringify(results,null,2));const failed=results.filter(r=>r.horizontalOverflow||r.brokenLocalLinks.length||r.jsErrors.length||r.dir!=='rtl'||r.lang!=='fa'||!r.localCssLoaded||r.mobileNavigation==='failed'||r.demoControl==='failed');console.log(JSON.stringify({tested:results.length,failed:failed.length,failures:failed},null,2));if(failed.length)process.exit(1);
