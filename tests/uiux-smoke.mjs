@@ -101,6 +101,7 @@ await pricingPage.close();
 
 
 const barcodePage=await browser.newPage({viewport:{width:1440,height:960},acceptDownloads:true});
+const barcodeErrors=[];barcodePage.on('pageerror',e=>barcodeErrors.push(e.message));barcodePage.on('console',m=>{if(m.type()==='error')barcodeErrors.push(m.text())});
 await barcodePage.addInitScript(()=>{
  window.__printCalled=false;window.print=()=>{window.__printCalled=true};
  window.__catalogProducts=[
