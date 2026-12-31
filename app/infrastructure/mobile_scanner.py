@@ -159,11 +159,7 @@ class MobileScannerServer:
         if not page_path.is_file():
             raise MobileScannerError("صفحه اسکن موبایل در دسترس نیست.")
         html = page_path.read_text(encoding="utf-8")
-        html = html.replace(
-            '<main class="flex-1 flex flex-col items-center justify-center gap-gutter-lg my-gutter-lg">',
-            f'<main data-token="{token}" class="flex-1 flex flex-col items-center justify-center gap-gutter-lg my-gutter-lg">',
-            1,
-        )
+        html = html.replace('data-token=""', f'data-token="{token}"', 1)
         html = html.replace('href="../../assets/css/app.css"', 'href="/assets/css/app.css"')
         html = html.replace('src="../../assets/js/mobile-scanner.bundle.js"', 'src="/mobile-scanner.bundle.js"')
         return html
@@ -250,7 +246,7 @@ class MobileScannerServer:
                 return {"status": "invalid"}
             if time.time() >= self.expires_at:
                 self.token = None
-                self.result = None
+                self.results.clear()
                 return {"status": "expired"}
             if self.results:
                 return {"status": "received", "barcode": self.results.pop(0)}
@@ -264,4 +260,4 @@ class MobileScannerServer:
             self.thread = None
         with self.lock:
             self.token = None
-            self.results.clear
+            self.results.clear()
